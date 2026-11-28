@@ -1,8 +1,8 @@
-import {validate,publicCatalog} from '../catalog.js?v=20261128132937315';
-import {lessonView} from '../student.js?v=20261128132937315';
-import {lessonFields} from './fields.js?v=20261128132937315';
-import {examCategory,examCategories} from '../core.js?v=20261128132937315';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261128132937315';
+import {validate,publicCatalog} from '../catalog.js?v=20261128140059401';
+import {lessonView} from '../student.js?v=20261128140059401';
+import {lessonFields} from './fields.js?v=20261128140059401';
+import {examCategory,examCategories} from '../core.js?v=20261128140059401';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261128140059401';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';
@@ -227,8 +227,11 @@ function canonicalRepository(value){
   if(!repo||repo==='.'||repo==='..')return '';
   return 'https://github.com/'+match[1]+'/'+repo;
 }
+const defaultRelease={url:'https://github.com/toyoda-yk/T-DX-learning-lab',branch:'main',folder:'/'};
 function syncReleaseGuide(){
-  const target=data.settings.releaseTarget||{};
+  const saved=data.settings.releaseTarget;
+  const urlIsDefault=!saved?.url||canonicalRepository(saved.url)===defaultRelease.url;
+  const target={url:saved?.url||defaultRelease.url,branch:saved?.branch||(urlIsDefault?'main':''),folder:saved?.folder||(urlIsDefault?'/':'')};
   const url=canonicalRepository(target.url||'');
   by('repo-url').value=url;by('repo-branch').value=target.branch||'';by('repo-folder').value=target.folder||'';
   const link=by('open-repository');
@@ -236,11 +239,33 @@ function syncReleaseGuide(){
   if(url)link.href=url;else link.removeAttribute('href');
   const folder=by('repo-folder').value;
   const prefix=folder==='/'?'':folder;
+  const ready=Boolean(url&&target.branch&&folder);
+  const parts=folder.split('/').filter(Boolean).map(encodeURIComponent);
+  const base=url+'/upload/'+encodeURIComponent(target.branch)+ (parts.length?'/'+parts.join('/'):'');
+  for(const [id,sub] of [['data-destination','/data'],['system-destination','']]){
+    const a=by(id);
+    if(ready)a.href=base+sub;else a.removeAttribute('href');
+    a.textContent=ready?(sub?'dataのアップロード画面を開く ↗':'公開元のアップロード画面を開く ↗'):'公開先を設定する';
+    a.onclick=ready?null:e=>{e.preventDefault();by('configure-repository').click();};
+    if(!ready){a.href='#repo-settings';a.target='_self';}else a.target='_blank';
+  }
+  const repo=url.split('/').pop();
+  const locationLabel=repo+prefix;
+  for(const label of document.querySelectorAll('[data-repo-tree]'))label.textContent=ready?locationLabel+'/':'公開元/';
+  by('data-path').textContent=ready?locationLabel+'内のdataフォルダ':'公開先を設定してください';
+  by('system-path').textContent=ready?(prefix?locationLabel+'の直下':repo+'の一番上の階層'):'公開先を設定してください';
+  const visit=by('visit-student');
+  visit.hidden=url!==defaultRelease.url;
+  if(!visit.hidden)visit.href='https://toyoda-yk.github.io/T-DX-learning-lab/';
   by('release-path').textContent=(url?'登録先：'+url+'。':'公開先URLは未登録です。「公開先を設定・変更」から登録してください。')+
     (target.branch?' ブランチ：'+target.branch+'。':' ブランチはPagesの設定で確認してください。')+
     (folder?' 教材の保存先：'+prefix+'/data/catalog.json。一式の保存先：'+(prefix||'/')+'。':
     ' 公開元が直下なら /data/catalog.json、docsなら /docs/data/catalog.json が教材の保存先です。一式はそれぞれ / または /docs に配置します。');
 }
+by('step8-export').onclick=()=>{
+  if(unsaved()){message('先に「保存前の編集に戻る」から教材を保存してください。');by('message').scrollIntoView();return;}
+  by('export').click();
+};
 by('configure-repository').onclick=()=>{
   by('repo-settings').open=true;by('repo-url').focus();
 };
