@@ -54,9 +54,11 @@ export function lessonView(app,lesson,view,onNavigate){
 }
 function coach(body,lesson,g,q){
   if(!q.first){body.textContent='伴走教材を準備中です。';return;}
-  body.innerHTML=`<ol><li>手元の問題冊子を準備する</li><li>プロンプトをコピーする</li><li>OENで許可されたアカウントでGeminiを開き、新しいチャットに貼り付けて送信する</li><li>最初の問いに自分の言葉で答える</li></ol>
+  body.innerHTML=`<ol><li>手元の問題冊子を準備する。</li><li>専用プロンプトをコピーする。</li><li>Geminiを開く。</li><li>プロンプトを貼り付けて送信する。</li><li>AIからの問いかけに自分の言葉で答える。</li></ol>
   ${q.dependency?`<p>関連する学習単位：${esc(q.dependency)}</p>`:''}
   ${q.materialsRequired===true?`<aside class="coach-materials" aria-label="追加参照資料"><strong>追加参照資料が必要です</strong><p>${esc(q.materialsNote || '冊子の該当ページを手元で確認してください。')}</p><p>問題や公式解説の画像を添付せず、確認した条件を自分の言葉で伝えてください。</p></aside>`:''}
+  <p>ブラウザー版Geminiをログインなしで使える場合は、テキストだけで進めます。利用できるかどうかは端末や利用条件によって異なります。ファイルの添付は不要です。</p>
+  <ul><li>氏名・学校名・成績などの個人情報を入力しないでください。</li><li>AIに答えだけを求めず、考えたことや迷ったところを自分の言葉で伝えてください。</li></ul>
   <p class="muted">Geminiには利用回数の制限や誤答、指示どおりに応答しない場合があります。会話は学習LABに保存されません。</p>
   <label>伴走プロンプト<textarea readonly class="prompt"></textarea></label><div class="row"><button type="button">プロンプトをコピー</button><a class="button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Geminiを開く</a></div><p role="status" class="status"></p>`;
   const field=body.querySelector('textarea'), status=body.querySelector('[role=status]');
