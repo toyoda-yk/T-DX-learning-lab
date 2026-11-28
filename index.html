@@ -10,13 +10,13 @@
 <header class="bar"><div class="wrap bar-inner"><a class="brand" href="./">T-DX LAB <span>★</span> LEARNING PORTAL</a><nav aria-label="メインメニュー"><a href="./#exams">試験のやり直し</a></nav><a class="teacher-entry" id="teacher-entry" href="#teacher-guide" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> 教員用管理</a></div></header>
 <dialog id="teacher-guide" aria-labelledby="teacher-guide-title">
   <h2 id="teacher-guide-title">教員用管理</h2>
-  <p>プロジェクトフォルダをターミナルで開き、次のコマンドを実行してください。</p>
-  <p><code>node serve.mjs --teacher</code></p>
-  <p>起動後、同じ端末のブラウザーで次のアドレスを開いてください。</p>
-  <p><code>http://127.0.0.1:4174/teacher/</code></p>
-  <form method="dialog"><button>閉じる</button></form>
+  <form id="teacher-login">
+    <label>管理用パスワード <input type="password" inputmode="numeric" autocomplete="off" required autofocus></label>
+    <p id="teacher-login-error" role="alert"></p>
+    <div class="row"><button>管理画面を開く</button><button type="button" id="teacher-cancel">閉じる</button></div>
+  </form>
 </dialog>
 <main id="app" class="wrap"><h1 class="sr">情報Ⅰ 学習LAB</h1><section class="hero"><img src="./art/banner.webp" alt="情報Ⅰ 学習LAB。分からないを、分かるに。分かるを、解けるに。"></section><p role="status">教材を読み込み中…</p></main>
 <footer class="bar"><div class="wrap bar-inner" id="footer">T-DX LAB ★</div></footer>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.js"></script>
 </body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css">
+<style>
+  #lesson-fields details { margin-block: 12px; padding: 12px; border: 2px solid #151515; }
+  #lesson-fields details[open] summary { margin-bottom: 10px; }
+  #lesson-fields textarea { min-height: 5rem; }
+  #lesson-fields label { margin-bottom: 6px; }
+  #lesson-fields input:not([type=checkbox]) { display: block; }
+  #list { display: flex; flex-wrap: wrap; gap: 10px; }
+  #json-editor { margin-block: 14px; }
+</style>
+<main class="wrap sub" hidden>
+<div class="row"><a href="../">学習LAB TOPへ戻る</a><button type="button" id="teacher-logout">ログアウト</button></div>
+<h1>教員用教材管理</h1><p>保存先はこのブラウザーです。別の端末には同期されません。</p>
+<p>パスワードは誤操作防止用です。個人情報や機密データは入力しないでください。</p>
+<section class="panel"><h2>教材一覧</h2><div class="row"><label>タイトル検索 <input id="search"></label><label>年度 <select id="year"></select></label><label>カテゴリ <select id="category"></select></label></div><div id="list"></div></section>
+<section class="panel"><h2>教材・設定の編集</h2><p>試験の種類と年度を設定し、教材と問題を編集したら「検証して保存」を押してください。公開状態は書き出すカタログに反映されます。</p>
+<div class="row"><label>JSONを読み込む <input id="file" type="file" accept=".json,application/json"></label><button id="new">新規教材</button><button id="settings">サイト設定</button></div>
+<div id="lesson-fields"></div>
+<details id="json-editor"><summary>JSONを直接編集</summary><label>編集するJSON<textarea id="edit" rows="16" spellcheck="false"></textarea></label></details>
+<div class="row"><button id="save">検証して保存</button><button id="copy">教材を複製</button><button id="delete">教材を削除</button><button id="preview">生徒用プレビュー</button></div>
+<p id="message" role="status" style="white-space:pre-wrap"></p></section>
+<section class="panel"><h2>書き出し</h2><div class="row"><button id="backup">教員用バックアップ</button><button id="export">公開用カタログ</button></div><p>バックアップから全件復元するにはJSONを読み込んでください。集計値と復習優先度は教員用バックアップに保存されます。公開用カタログの変更は公開先へ手動反映します。</p></section>
+<div id="preview-area"></div>
+</main>
+<script type="module" src="./start.js"></script></html>
