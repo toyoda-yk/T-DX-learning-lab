@@ -1,4 +1,5 @@
 import {esc,makePrompt,stepBoard,safeUrl} from './core.js';
+import {interactiveLab,selectableLabs} from './interactive-labs.js';
 import {experiment} from './experiment.js';
 
 import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js';
@@ -8,15 +9,15 @@ export const learningViews=[
   {id:'lab',label:'解説Webアプリ',feature:'lab',art:'try',description:'結果を予想し、操作して、仕組みを確かめる。'},
   {id:'practice',label:'確認・類題演習',feature:'practice',art:'check',description:'別の問題を自力で解き、答えの理由を説明する。'}
 ];
-const activityQuestions=(group,view)=>view==='coach'
+const activityQuestions=(group,view,lessonId)=>view==='coach'
   ? group.questions.flatMap(q=>q.coachUnits||[q])
   : view==='lab'
-    ? group.questions.flatMap(q=>[...(q.labUnits||[]),q.lab].filter(Boolean).map(lab=>({...q,lab})))
+    ? group.questions.flatMap(q=>selectableLabs(q,lessonId).map(lab=>({...q,lab})))
     : group.questions;
 
 export function lessonView(app,lesson,view,onNavigate){
   const current=learningViews.find(item=>item.id===view)
-    || learningViews.find(item=>lesson.groups.some(g=>activityQuestions(g,item.id).some(q=>q[item.feature])))
+    || learningViews.find(item=>lesson.groups.some(g=>activityQuestions(g,item.id,lesson.id).some(q=>q[item.feature])))
     || learningViews[0];
   const artBase=onNavigate && /\/teacher\/(?:index\.html)?$/.test(location.pathname)?'../art/':'./art/';
   app.innerHTML=`<section class="sub learning-page"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
@@ -29,31 +30,33 @@ export function lessonView(app,lesson,view,onNavigate){
   const group=app.querySelector('#group'), question=app.querySelector('#question'), activity=app.querySelector('#activity');
   const opts=(items,label)=>items.map((x,i)=>`<option value="${i}">${esc(label(x))}</option>`).join('');
   const {id,feature}=current;
-  const groups=id==='lab'?lesson.groups.filter(g=>activityQuestions(g,id).length):lesson.groups;
+  const groups=id==='lab'?lesson.groups.filter(g=>activityQuestions(g,id,lesson.id).length):lesson.groups;
   group.innerHTML=opts(groups,x=>x.label);
   if(id==='lab'&&!groups.length){
     app.querySelector('.activity-selectors').hidden=true;
     activity.textContent='この試験には解説Webアプリの登録がありません。';
     return;
   }
-  const readyGroup=groups.findIndex(g=>activityQuestions(g,id).some(q=>q[feature]));
+  const readyGroup=groups.findIndex(g=>activityQuestions(g,id,lesson.id).some(q=>q[feature]));
   if(readyGroup>=0)group.value=String(readyGroup);
   function changeGroup(){
     const g=groups[group.value];
-    const questions=g?activityQuestions(g,id):[];
+    const questions=g?activityQuestions(g,id,lesson.id):[];
     question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）'+(id==='coach'?'｜'+x.goal:id==='lab'?'｜'+(x.lab.title||x.goal):''));
     const ready=questions.findIndex(q=>q[feature]);
     if(ready>=0)question.value=String(ready);
     render();
   }
   function render(){
-    const g=groups[group.value], q=g&&activityQuestions(g,id)[question.value];
+    const g=groups[group.value], q=g&&activityQuestions(g,id,lesson.id)[question.value];
     if(!q){activity.innerHTML='<p>教材を準備中です。</p>';return;}
     activity.innerHTML=`<header class="study-heading"><p class="study-ref">${esc(g.label)} ${esc(q.label)}（${esc(q.symbols)}） ・ 問題冊子 ${esc(q.pages)}</p><h3>${esc(id==='lab'?(q.lab.title||q.goal):q.goal)}</h3></header><div id="body"></div>`;
     const body=activity.querySelector('#body');
     if(id==='coach') coach(body,lesson,g,q);
     if(id==='lab'){
-      if(q.lab?.type==='experiment') experiment(body,q.lab);
+      if(q.lab?.type==='experiment'){
+        if(!interactiveLab(body,q.lab))experiment(body,q.lab);
+      }
       else if(q.lab?.type==='board') board(body);
       else if(q.lab?.type==='prediction') prediction(body,q.lab);
       else if(q.lab?.type==='link' && safeUrl(q.lab.url)) externalLab(body,q);

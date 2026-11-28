@@ -151,3 +151,29 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
   .learning-page form:has(> .study-panel + .study-panel) {display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); gap: 14px}
   .learning-page form:has(> .study-panel + .study-panel) > .study-panel {margin-block: 0 12px}
 }
+
+.sim-bench {background:white;border:2px solid var(--ink);padding:clamp(8px,1.6vw,18px);min-width:0}
+.sim-bench figure {margin:12px 0}
+.sim-bench .study-pair {align-items:start}
+.sim-code {margin:8px 0;padding:8px 8px 8px 2.7em;background:#fff;border:2px solid var(--ink)}
+.sim-code li {padding:3px 6px;font-size:clamp(14px,1.25vw,16px)}
+.sim-code code {white-space:pre-wrap}
+.sim-current {background:#fff090;outline:2px solid var(--ink);font-weight:bold}
+.sim-board {border-collapse:collapse;margin-block:8px}
+.sim-board :is(td,th) {border:1px solid var(--ink);text-align:center;padding:3px}
+.sim-board small {display:block}
+.sim-board button,.sim-bench .hub-ports button {padding:3px 7px;min-height:32px;background:white;box-shadow:none}
+.sim-bench .hub-ports {gap:5px}
+.sim-files {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.sim-files div {border:2px solid;padding:8px;background:#e8fbff}
+.sim-files output {display:block;background:white;padding:4px}
+.sim-packets > div {display:flex;gap:3px;align-items:stretch;margin:4px 0;font-size:14px}
+.sim-packets :is(span,i) {border:1px solid;padding:2px 4px;font-style:normal}
+.sim-packets b {width:2.7em}.sim-packets span {background:#ffe5f1}.sim-packets i {background:#d9f9ff;min-width:4.8em}
+.sim-scatter {position:relative;touch-action:none;aspect-ratio:1.4;margin:18px;border:2px solid var(--ink);background-color:white;background-image:linear-gradient(#ccd4da 1px,transparent 1px),linear-gradient(90deg,#ccd4da 1px,transparent 1px);background-size:10% 10%}
+.sim-scatter span {position:absolute;transform:translate(-50%,50%);border:2px solid black;border-radius:50%;background:#aff3ff;cursor:grab;width:25px;height:25px;display:grid;place-items:center;font:700 13px Arial;user-select:none}
+.sim-scatter .sim-selected {background:var(--yellow);z-index:1}
+.sim-bench [data-r] {font:900 clamp(28px,3vw,36px)/1.4 var(--display)}
+
+.sim-strip {height:22px;margin:12px 0;border:2px solid var(--ink);background-image:linear-gradient(to right,#68ddec 0 50%,#ffc4e2 50% 100%);background-repeat:repeat-x}
+.sim-files .sim-changed {border-style:double;border-width:4px;background:#fff090;padding:6px}
