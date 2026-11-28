@@ -88,7 +88,7 @@ function persist(next){
   if(previous!==updated)localStorage.setItem(backupKey,previous);
   localStorage.setItem(key,updated);
   savedStorage=updated;
-  data=next;draw();message('保存しました。');
+  data=next;draw();syncReleaseGuide();message('保存しました。');
 }
 function draw(){
   for(const k of ['year','category']){
@@ -220,4 +220,50 @@ by('preview').onclick=()=>attempt(()=>{
   show();area.scrollIntoView();
 });
 for(const id of ['search','year','category'])by(id).oninput=draw;
-draw();navigate('home');
+function canonicalRepository(value){
+  const match=/^https:\/\/github\.com\/([a-z0-9-]+)\/([a-z0-9_.-]+)\/?$/i.exec(value);
+  if(!match)return '';
+  const repo=match[2].replace(/\.git$/i,'');
+  if(!repo||repo==='.'||repo==='..')return '';
+  return 'https://github.com/'+match[1]+'/'+repo;
+}
+function syncReleaseGuide(){
+  const target=data.settings.releaseTarget||{};
+  const url=canonicalRepository(target.url||'');
+  by('repo-url').value=url;by('repo-branch').value=target.branch||'';by('repo-folder').value=target.folder||'';
+  const link=by('open-repository');
+  link.hidden=!url;
+  if(url)link.href=url;else link.removeAttribute('href');
+  const folder=by('repo-folder').value;
+  const prefix=folder==='/'?'':folder;
+  by('release-path').textContent=(url?'登録先：'+url+'。':'公開先URLは未登録です。「公開先を設定・変更」から登録してください。')+
+    (target.branch?' ブランチ：'+target.branch+'。':' ブランチはPagesの設定で確認してください。')+
+    (folder?' 教材の保存先：'+prefix+'/data/catalog.json。一式の保存先：'+(prefix||'/')+'。':
+    ' 公開元が直下なら /data/catalog.json、docsなら /docs/data/catalog.json が教材の保存先です。一式はそれぞれ / または /docs に配置します。');
+}
+by('configure-repository').onclick=()=>{
+  by('repo-settings').open=true;by('repo-url').focus();
+};
+by('repo-form').onsubmit=e=>{
+  e.preventDefault();
+  const input=by('repo-url').value.trim(),url=canonicalRepository(input),branch=by('repo-branch').value.trim();
+  const folder=by('repo-folder').value.trim().replace(/\/+$/,'');
+  const root=by('repo-folder').value.trim()==='/';
+  const status=by('repo-status');
+  if(input&&!url){status.textContent='https://github.com/所有者/リポジトリ の形式で入力してください。';by('repo-url').focus();return;}
+  if(folder&&(folder.split('/').filter(Boolean).some(part=>part==='.'||part==='..')||/[\\?#]/.test(folder))){
+    status.textContent='公開元フォルダはリポジトリ内のパスを入力してください。';by('repo-folder').focus();return;
+  }
+  if(mode==='settings'&&unsaved()){status.textContent='先に編集中のサイト設定を保存してください。';return;}
+  const settings={...data.settings};
+  const directory=root?'/':folder?'/'+folder.split('/').filter(Boolean).join('/'):'';
+  if(url||branch||directory)settings.releaseTarget={url,branch,folder:directory};else delete settings.releaseTarget;
+  try{
+    persist({...data,settings});if(mode==='settings')write(settings);
+    status.textContent='公開先を保存しました。';
+  }catch(err){status.textContent='保存できませんでした。'+err.message;}
+};
+by('reset-release-checks').onclick=()=>{
+  for(const item of by('release-checks').querySelectorAll('input'))item.checked=false;
+};
+syncReleaseGuide();draw();navigate('home');
