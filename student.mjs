@@ -1,20 +1,31 @@
 import {esc,makePrompt,stepBoard,safeUrl} from './core.mjs';
 
-export function lessonView(app,lesson,view,views){
-  const current=views.find(([id])=>id===view) || views[0];
+export const learningViews=[
+  {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
+  {id:'lab',label:'解説Webアプリ',feature:'lab',art:'try',description:'結果を予想し、操作して、仕組みを確かめる。'},
+  {id:'practice',label:'確認・類題演習',feature:'practice',art:'check',description:'別の問題を自力で解き、答えの理由を説明する。'}
+];
+
+export function lessonView(app,lesson,view,onNavigate){
+  const current=learningViews.find(item=>item.id===view)
+    || learningViews.find(item=>lesson.groups.some(g=>g.questions.some(q=>q[item.feature])))
+    || learningViews[0];
   app.innerHTML=`<section class="sub"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
-  <nav class="row" aria-label="復習メニュー">${views.map(([id,label])=>`<a class="button" ${id===current[0]?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}">${label}</a>`).join('')}</nav>
-  <div class="panel"><h2>${current[1]}</h2><div class="row"><label>大問 <select id="group"></select></label><label>小問 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
+  <nav class="row" aria-label="復習メニュー">${learningViews.map(({id,label})=>`<a class="button" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}">${label}</a>`).join('')}</nav>
+  <div class="panel"><h2>${current.label}</h2><div class="row"><label>大問 <select id="group"></select></label><label>小問 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
+  if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
+    link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
+  });
   const group=app.querySelector('#group'), question=app.querySelector('#question'), activity=app.querySelector('#activity');
   const opts=(items,label)=>items.map((x,i)=>`<option value="${i}">${esc(label(x))}</option>`).join('');
   group.innerHTML=opts(lesson.groups,x=>x.label);
-  const feature={coach:'first',lab:'lab',practice:'practice'}[current[0]];
-  const readyGroup=feature?lesson.groups.findIndex(g=>g.questions.some(q=>q[feature])):-1;
+  const {id,feature}=current;
+  const readyGroup=lesson.groups.findIndex(g=>g.questions.some(q=>q[feature]));
   if(readyGroup>=0)group.value=String(readyGroup);
   function changeGroup(){
     const questions=lesson.groups[group.value]?.questions||[];
     question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）');
-    const ready=feature?questions.findIndex(q=>q[feature]):-1;
+    const ready=questions.findIndex(q=>q[feature]);
     if(ready>=0)question.value=String(ready);
     render();
   }
@@ -23,21 +34,13 @@ export function lessonView(app,lesson,view,views){
     if(!q){activity.innerHTML='<p>教材を準備中です。</p>';return;}
     activity.innerHTML=`<h3>${esc(g.label)} ${esc(q.label)} <small>${esc(q.symbols)}</small></h3><p>問題冊子 ${esc(q.pages)} ・ ${esc(g.topic)}</p><p>${esc(q.goal)}</p><div id="body"></div>`;
     const body=activity.querySelector('#body');
-    if(current[0]==='analysis'){
-      const m=q.metrics;
-      body.innerHTML=`<p>配点 ${q.points ?? '確認中'} ・ 復習優先度 ${esc(q.priority || '確認中')}</p>
-      ${q.priorityBasis?`<p class="muted">優先度の基準　${esc(q.priorityBasis)}</p>`:''}
-      ${q.focus?`<p>${esc(q.focus)}</p>`:''}
-      ${m?.approved===true?`<p>${esc(m.kind)} 全国 ${esc(m.national ?? '未取得')}${m.national==null?'':'%'} ／ 校内 ${esc(m.school ?? '未取得')}${m.school==null?'':'%'}${m.school!=null&&m.national!=null?` ／ 校内と全国の差 ${(m.school-m.national).toFixed(1)}ポイント`:''}</p>
-      ${q.comparison?`<p>${esc(q.comparison)}</p>`:''}<p class="muted">${esc(m.population)} ／ ${esc(m.source)}</p>`:'<p class="muted">集計値は確認中です。</p>'}`;
-    }
-    if(current[0]==='coach') coach(body,lesson,g,q);
-    if(current[0]==='lab'){
+    if(id==='coach') coach(body,lesson,g,q);
+    if(id==='lab'){
       if(q.lab?.type==='board') board(body);
       else if(q.lab?.type==='link' && safeUrl(q.lab.url)) body.innerHTML=`<a class="button" href="${esc(q.lab.url)}" target="_blank" rel="noopener noreferrer">体験教材を開く</a>`;
       else body.textContent='体験教材を準備中です。';
     }
-    if(current[0]==='practice') practice(body,q.practice);
+    if(id==='practice') practice(body,q.practice);
   }
   group.onchange=changeGroup;
   question.onchange=render;
