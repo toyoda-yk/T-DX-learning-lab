@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css">
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261128132937315">
 <style>
   #lesson-fields details { margin-block: 12px; padding: 12px; border: 2px solid #151515; }
   #lesson-fields details[open] summary { margin-bottom: 10px; }
@@ -45,7 +45,7 @@
 <div class="author-step"><h3><span>STEP 4</span>外部AIで教材を作る</h3><p>ChatGPTなどの新しい会話に、3ファイルと、利用条件を確認した問題用紙・正解解説・小問別分析データを添付します。個人情報は取り除き、「プロンプトに沿って教材単体のJSONを作成してください」と依頼し、完成ファイルを保存してください。</p></div>
 <div class="author-step"><h3><span>STEP 5</span>完成したJSONを読み込む</h3><button data-go="import">教材JSONの取り込みへ</button></div>
 <div class="author-step"><h3><span>STEP 6</span>登録内容を確認する</h3><p>取り込み後の詳細編集画面で、学習単位・ヒント・類題を確認します。「生徒用プレビュー」で試し、確認した内容を保存します。</p></div>
-<div class="author-step"><h3><span>STEP 7</span>公開用カタログを書き出す</h3><p>内容・権利・小問の確認後、「教材の公開・管理」から公開用JSONを出力します。</p><button data-go="publish">教材の公開・管理へ</button></div></section>
+<div class="author-step"><h3><span>STEP 7</span>公開用カタログを書き出す</h3><p>内容・権利・小問の確認後、「教材の公開・管理」から公開用JSONを出力します。</p><div class="row"><button data-go="publish">教材の公開・管理へ</button><a href="#release-title">STEP 8 GitHubに反映する手順を見る</a></div></div></section>
 <section class="panel" data-screen="import" hidden><h2>教材JSONの取り込み</h2><p>教材単体のJSONを選ぶと、新規追加か同じIDの更新かを表示します。保存前に詳細を確認できます。復元には教員用バックアップを選んでください。</p><label>JSONファイルを選択 <input id="file" type="file" accept=".json,application/json"></label></section>
 <section class="panel" data-screen="home library"><h2>登録済み教材</h2><div class="row"><label>タイトル検索 <input id="search"></label><label>年度 <select id="year"></select></label><label>カテゴリ <select id="category"></select></label></div><div id="list"></div><details data-screen="library" hidden><summary>その他の編集操作</summary><div class="row"><button id="new">空の教材を手入力</button><button id="settings">サイト設定</button></div></details></section>
 <section class="panel" data-screen="edit" hidden><h2 id="editor-heading">教材・設定の編集</h2><p id="lesson-counts"></p><p>試験の種類と年度を設定し、教材と問題を編集したら「検証して保存」を押してください。公開状態は書き出すカタログに反映されます。</p>
@@ -88,5 +88,6 @@ node build.mjs</code></pre>
 <p>URLだけでも登録できます。フォルダはリポジトリ直下を <code>/</code>、docs内を <code>/docs</code> と入力します。設定はこのブラウザーと教員用バックアップに保存されます。</p>
 <button>公開先を保存</button><p role="status" id="repo-status"></p></form></details>
 <div id="preview-area" data-screen="edit"></div>
+<small class="build-info" data-version="20261128132937315">Ver. 20261128132937315 ｜ 最終ビルド 2026/11/28 22:29:37 JST</small>
 </main>
-<script type="module" src="./start.js"></script></html>
+<script type="module" src="./start.js?v=20261128132937315"></script></html>

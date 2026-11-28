@@ -1,8 +1,8 @@
-import {validate,publicCatalog} from '../catalog.js';
-import {lessonView} from '../student.js';
-import {lessonFields} from './fields.js';
-import {examCategory,examCategories} from '../core.js';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js';
+import {validate,publicCatalog} from '../catalog.js?v=20261128132937315';
+import {lessonView} from '../student.js?v=20261128132937315';
+import {lessonFields} from './fields.js?v=20261128132937315';
+import {examCategory,examCategories} from '../core.js?v=20261128132937315';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261128132937315';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';

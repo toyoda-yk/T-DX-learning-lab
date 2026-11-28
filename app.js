@@ -1,6 +1,6 @@
-import {lessonView} from './student.js';
-import {esc,examCategory,examCategories} from './core.js';
-import {bindTeacherLogin} from './teacher-access.js';
+import {lessonView} from './student.js?v=20261128132937315';
+import {esc,examCategory,examCategories} from './core.js?v=20261128132937315';
+import {bindTeacherLogin} from './teacher-access.js?v=20261128132937315';
 const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
 if(new URLSearchParams(location.search).has('lesson'))teacherEntry.hidden=true;

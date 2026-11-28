@@ -29,7 +29,10 @@ export function bindTeacherLogin(entry,dialog,destination){
     }
     try{sessionStorage.setItem(teacherSessionKey,scope);}
     catch{error.textContent='ブラウザーの設定でセッションを保存できません。';return;}
-    location.assign(scope);
+    const target=new URL(scope);
+    const version=document.querySelector('.build-info')?.dataset.version;
+    if(version&&target.pathname.endsWith('/teacher/'))target.searchParams.set('v',version);
+    location.assign(target.href);
   };
   if(new URLSearchParams(location.search).has('teacher-login'))open();
 }
