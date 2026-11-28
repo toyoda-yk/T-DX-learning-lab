@@ -11,7 +11,8 @@ export function lessonView(app,lesson,view,onNavigate){
     || learningViews.find(item=>lesson.groups.some(g=>g.questions.some(q=>q[item.feature])))
     || learningViews[0];
   app.innerHTML=`<section class="sub"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
-  <nav class="row" aria-label="復習メニュー">${learningViews.map(({id,label})=>`<a class="button" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}">${label}</a>`).join('')}</nav>
+  <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
+  <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="./art/${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
   <div class="panel"><h2>${current.label}</h2><div class="row"><label>大問 <select id="group"></select></label><label>小問 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
@@ -37,7 +38,8 @@ export function lessonView(app,lesson,view,onNavigate){
     if(id==='coach') coach(body,lesson,g,q);
     if(id==='lab'){
       if(q.lab?.type==='board') board(body);
-      else if(q.lab?.type==='link' && safeUrl(q.lab.url)) body.innerHTML=`<a class="button" href="${esc(q.lab.url)}" target="_blank" rel="noopener noreferrer">体験教材を開く</a>`;
+      else if(q.lab?.type==='prediction') prediction(body,q.lab);
+      else if(q.lab?.type==='link' && safeUrl(q.lab.url)) body.innerHTML=`<p>開く前に、学習目標を見て結果を一つ予想し、理由を自分の言葉で説明してみよう。操作したら予想と比べよう。</p><a class="button" href="${esc(q.lab.url)}" target="_blank" rel="noopener noreferrer">体験教材を開く</a>`;
       else body.textContent='体験教材を準備中です。';
     }
     if(id==='practice') practice(body,q.practice);
@@ -81,10 +83,30 @@ function board(body){
   body.querySelector('#reset').onclick=()=>{occupied=[];attempts=0;select.value='';feedback.textContent='';draw();};
   draw();
 }
-function practice(body,p){
+function prediction(body,lab){
+  body.innerHTML=`<h4>${esc(lab.title)}</h4><p>${esc(lab.intro)}</p><div class="lab-table" role="region" aria-label="観察する表" tabindex="0"><table><thead><tr>${lab.columns.map(x=>`<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${lab.rows.map(row=>`<tr>${row.map((x,i)=>i===0?`<th scope="row">${esc(x)}</th>`:`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <p id="lab-step"></p><div id="lab-exercise"></div>`;
+  let index=0;
+  const label=body.querySelector('#lab-step'), exercise=body.querySelector('#lab-exercise');
+  function show(){
+    label.textContent=`予想 ${index+1} / ${lab.steps.length}`;
+    practice(exercise,lab.steps[index],index<lab.steps.length-1?()=>{
+      index++;
+      show();
+      exercise.querySelector('input').focus();
+    }:null);
+  }
+  show();
+}
+
+function practice(body,p,onNext){
   if(!p){body.textContent='類題を準備中です。';return;}
   body.innerHTML=`<form><fieldset><legend>${esc(p.prompt)}</legend>${p.options.map((x,i)=>`<label><input type="radio" name="answer" value="${i}" required> ${esc(x)}</label>`).join('')}</fieldset><label>その答えを選んだ理由<textarea required></textarea></label><button>判定する</button></form><p class="feedback" role="status"></p><div class="reflection" hidden><label>どこで迷ったか。次の問題では何を確かめるか。<textarea></textarea></label></div>`;
   const form=body.querySelector('form'), feedback=body.querySelector('.feedback'), reflection=body.querySelector('.reflection');
+  if(onNext){
+    reflection.innerHTML='<button type="button">次の予想へ</button>';
+    reflection.querySelector('button').onclick=onNext;
+  }
   form.oninput=()=>{feedback.textContent='';reflection.hidden=true;};
   form.onsubmit=e=>{
     e.preventDefault();

@@ -18,3 +18,6 @@ export function stepBoard(occupied, attempts, index){
 export function safeUrl(value){
   try {const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}
 }
+export const examCategories=['模試','模擬試験','定期考査'];
+export const examCategory=value=>value==='考査'?'定期考査':value;
+
