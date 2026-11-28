@@ -55,6 +55,12 @@ export function lessonFields(root,editor){
     return `<details open><summary>AI伴走型やり直し</summary>
       <p>最初は理解度を尋ね、ヒントは答えを示さず一段ずつ用意します。</p>
       ${field('question.first','最初の問い',q.first)}
+      ${field('question.context','問題固有の設定・条件の要約',q.context,'textarea')}
+      ${field('question.foundation','必要な基礎知識',q.foundation,'textarea')}
+      ${field('question.reading','図表・プログラムの読み取り方',q.reading,'textarea')}
+      ${field('question.reasoning','判断手順（答えの記載は不要）',q.reasoning,'textarea')}
+      ${check('question.materialsRequired','追加参照資料が必要',q.materialsRequired)}
+      ${field('question.materialsNote','追加参照資料の案内文（必要にチェックした場合は必須）',q.materialsNote,'textarea')}
       ${field('question.hints','段階別ヒント（1行に1つ）',q.hints?.join('\n'),'textarea')}
       ${field('question.focus','着目箇所',q.focus)}
       ${field('question.misconception','つまずきの仮説',q.misconception)}
@@ -132,7 +138,7 @@ export function lessonFields(root,editor){
     else if(input.type==='number'){
       if(value==='')delete object[property];
       else object[property]=Number(value)-(property==='answer'?1:0);
-    }else if(['first','focus','misconception','check','reflection','rules','hint'].includes(property)&&!value.trim())delete object[property];
+    }else if(['first','focus','misconception','check','reflection','rules','hint','context','foundation','reading','reasoning','materialsNote'].includes(property)&&!value.trim())delete object[property];
     else object[property]=value;
     if((scope==='group'||scope==='question')&&property==='label'){
       const picker=root.querySelector('[data-field="'+(scope==='group'?'pickGroup':'pickQuestion')+'"]');

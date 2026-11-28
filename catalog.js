@@ -34,6 +34,9 @@ export function validate(data,{allowLegacyCategories=false}={}){
         if(!q){errors.push(qp);return;}
         strings(q,['label','symbols','pages','goal'],qp);
         for(const k of ['first','check','reflection','focus','priority','priorityBasis','misconception']) if(q[k]!==undefined) check(string(q[k]),qp+'.'+k);
+        for(const k of ['context','foundation','reading','reasoning','materialsNote']) if(q[k]!==undefined) check(string(q[k]),qp+'.'+k);
+        if(q.materialsRequired!==undefined)check(typeof q.materialsRequired==='boolean',qp+'.materialsRequired');
+        if(q.materialsRequired===true)check(string(q.materialsNote),qp+'.materialsNote（追加資料の案内を入力）');
         if(q.comparison!==undefined)check(['全国でも難しい','校内で優先して復習'].includes(q.comparison),qp+'.comparison');
         if(q.hints!==undefined) check(Array.isArray(q.hints)&&q.hints.every(string),qp+'.hints');
         check(q.points==null || (Number.isFinite(q.points)&&q.points>=0),qp+'.points');
@@ -77,7 +80,7 @@ export function publicCatalog(data){
     groups:l.groups.map(g=>({...pick(g,['label','topic','rules']),questions:g.questions.map(q=>{
       const base=pick(q,['label','symbols','pages','goal','points']);
       if(q.approved!==true)return base;
-      Object.assign(base,pick(q,['first','focus','misconception','hints','check','reflection']));
+      Object.assign(base,pick(q,['first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote']));
       if(q.practice)base.practice=publicExercise(q.practice);
       if(q.lab)base.lab=publicLab(q.lab);
       return base;
