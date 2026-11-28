@@ -72,7 +72,7 @@ export function lessonFields(root,editor){
     const split=Boolean(q.coachUnits?.length);
     if(split&&coachIndex>=q.coachUnits.length)coachIndex=0;
     const coach=split?q.coachUnits[coachIndex]:q;
-    return `<details open><summary>AI伴走型やり直し</summary>
+    return `<details><summary>AI伴走型やり直し</summary>
       <p>最初は理解度を尋ね、ヒントは答えを示さず一段ずつ用意します。</p>
       <div class="row">
       ${split?select('pickCoach','学習単位',q.coachUnits.map((u,i)=>[i,`${u.label}（${u.symbols}）｜${u.goal}`]),coachIndex):''}
@@ -128,7 +128,7 @@ export function lessonFields(root,editor){
         if(!q.coachUnits.length)delete q.coachUnits;
         coachIndex=0;
       }
-      write(l);show(true);root.querySelector('[data-add="coach"]').focus();
+      write(l);refresh('AI伴走型やり直し');root.querySelector('[data-add="coach"]').focus();
       return;
     }
     coachIndex=0;
@@ -158,7 +158,7 @@ export function lessonFields(root,editor){
         if(key==='pickGroup'){groupIndex=Number(value);questionIndex=0;}
         else questionIndex=Number(value);
       }
-      show(true);
+      refresh(key==='pickCoach'?'AI伴走型やり直し':'');
       root.querySelector('[data-field="'+key+'"]').focus();
       return;
     }

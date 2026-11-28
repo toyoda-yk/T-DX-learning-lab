@@ -21,16 +21,63 @@ if(!data){
 }
 data.lessons.forEach(lesson=>{lesson.category=examCategory(lesson.category);});
 let selected=null, mode='lesson';
+let staged=false, baseline='';
 const editor=by('edit');
+const kit=JSON.parse(by('author-kit').textContent);
+function navigate(next){
+  document.querySelectorAll('[data-screen]').forEach(el=>{el.hidden=!el.dataset.screen.split(' ').includes(next);});
+  by('admin-home').hidden=next==='home';
+  by('resume-edit').hidden=next==='edit'||!unsaved();
+  if(next==='publish')releaseSummary();
+  if(next!=='edit')by('preview-area').replaceChildren();
+  message('');
+  window.scrollTo(0,0);
+}
+const unsaved=()=>staged||editor.value!==baseline;
+function mayReplace(){return !unsaved()||confirm('保存前の編集内容を閉じますか？');}
+function go(next){
+  if(unsaved()&&next==='publish'){
+    message('公開用カタログには保存済みの内容が入ります。先に「検証して保存」を押してください。');return;
+  }
+  navigate(next);
+}
+document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>go(button.dataset.go));
+by('admin-home').onclick=()=>go('home');
+by('resume-edit').onclick=()=>navigate('edit');
+by('author-year').value=new Date().getFullYear();
+by('kit-schema').onclick=()=>download('教材JSONスキーマ.json',kit.schema);
+by('kit-sample').onclick=()=>download('新規教材JSONサンプル.json',kit.sample);
+by('author-form').onsubmit=e=>{
+  e.preventDefault();
+  const activities=new FormData(e.target).getAll('activity'),title=by('author-title').value.trim();
+  if(!title||!activities.length){message('教材名と、作成する活動を1つ以上指定してください。');return;}
+  const settings=['教材名：'+title,'年度：'+by('author-year').value,'種類：'+by('author-category').value,'作成する活動：'+activities.join('、')];
+  download('教材JSON作成用プロンプト.md','## 今回の作成依頼\n\n'+settings.join('\n')+'\n\n'+kit.prompt,'text/markdown');
+};
 const renderFields=lessonFields(by('lesson-fields'),editor);
 const write=x=>{
   if(mode==='lesson'&&x&&typeof x==='object')x={...x,category:examCategory(x.category)};
   editor.value=JSON.stringify(x,null,2);
+  baseline=editor.value;
   by('json-editor').open=mode!=='lesson';
   renderFields(mode==='lesson',true);
+  lessonCounts(mode==='lesson'?x:null);
 };
 editor.onchange=()=>renderFields(mode==='lesson');
 const message=t=>{by('message').textContent=t;};
+function lessonCounts(l){
+  const qs=l?.groups?.flatMap(g=>g.questions)||[];
+  const units=qs.flatMap(q=>q.coachUnits||[q]).filter(u=>u.first).length;
+  const labs=qs.reduce((sum,q)=>sum+(q.labUnits?.length||0)+Number(Boolean(q.lab)),0);
+  by('lesson-counts').textContent=l?'登録内容：大問 '+l.groups.length+' ／ 小問 '+qs.length+' ／ 伴走 '+units+' ／ Webアプリ登録 '+labs+' ／ 類題 '+qs.filter(q=>q.practice).length:'';
+}
+function releaseSummary(){
+  const l=data.lessons.find(item=>item.id===by('manage-lesson').value);
+  const included=l?.approved&&l.rightsApproved&&l.published&&examCategories.includes(examCategory(l.category));
+  by('release-summary').textContent=!l?'登録済み教材はありません。':included?'この教材は書き出し対象です。活動の公開を指定した小問は '+l.groups.flatMap(g=>g.questions).filter(q=>q.approved).length+' 件です。':'この教材は現在の書き出し対象外です。内容確認・権利確認・公開指定・カテゴリを確認してください。';
+  by('restore-release').disabled=!released.lessons.some(x=>x.id===l?.id);
+}
+by('manage-lesson').onchange=releaseSummary;
 function persist(next){
   const errors=validate(next,{allowLegacyCategories:true});
   if(errors.length)throw Error(errors.join('\n'));
@@ -50,14 +97,22 @@ function draw(){
     by(k).replaceChildren(new Option('すべて',''),...values.map(x=>new Option(x,x)));
     by(k).value=Array.from(by(k).options).some(o=>o.value===value)?value:'';
   }
+  const managed=by('manage-lesson');
+  const last=managed.value;
+  managed.replaceChildren(...data.lessons.map(l=>new Option(l.title+'（'+(l.published?'公開指定':'非公開')+'）',l.id)));
+  if(data.lessons.some(l=>l.id===last))managed.value=last;
+  releaseSummary();by('edit-managed').disabled=!managed.value;
   const query=by('search').value.toLowerCase();
   by('list').replaceChildren(...data.lessons.filter(l=>l.title.toLowerCase().includes(query)&&['year','category'].every(k=>!by(k).value||by(k).value===String(l[k]))).map(l=>{
     const button=document.createElement('button');
     button.textContent=l.title+(!examCategories.includes(l.category)?'（カテゴリ要変更）':l.published?'（公開指定）':'（非公開）');
-    button.onclick=()=>selectLesson(l);return button;
+    button.onclick=()=>{if(mayReplace())selectLesson(l);};return button;
   }));
+  if(!by('list').childElementCount)by('list').textContent='該当する教材はありません。';
 }
-function selectLesson(l){mode='lesson';selected=l.id;write(l);message('');}
+function editScreen(title){navigate('edit');by('preview-area').replaceChildren();by('editor-heading').textContent=title;}
+function selectLesson(l){staged=false;mode='lesson';selected=l.id;by('manage-lesson').value=l.id;editScreen('既存教材を編集');write(l);}
+by('edit-managed').onclick=()=>{const l=data.lessons.find(x=>x.id===by('manage-lesson').value);if(l&&mayReplace())selectLesson(l);};
 function attempt(fn){try{fn();}catch(e){message('入力を確認してください。\n'+e.message);}}
 function draft(){
   const x=JSON.parse(by('edit').value);
@@ -71,19 +126,29 @@ function draft(){
   if(!examCategories.includes(examCategory(x?.category)))throw Error('カテゴリは模試・模擬試験・定期考査から選択してください。');
   if(selected&&selected!==x?.id)throw Error('教材IDは変更できません。複製で新しい教材を作ってください。');
   if(!selected&&data.lessons.some(l=>l.id===x?.id))throw Error('既存の教材IDです。');
-  return {...data,lessons:[...data.lessons.filter(l=>l.id!==selected),x]};
+  return {...data,lessons:selected?data.lessons.map(l=>l.id===selected?x:l):[...data.lessons,x]};
 }
-function download(name,object){
+function download(name,object,type='application/json'){
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(object,null,2)+'\n'],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([typeof object==='string'?object:JSON.stringify(object,null,2)+'\n'],{type}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 by('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;
     const x=JSON.parse(await file.text());
-    if(x?.version!==undefined){mode='backup';selected=null;write(x);message('保存すると同じIDの教材と設定を復元します。バックアップにない教材は保持します。');}
-    else{mode='lesson';selected=data.lessons.some(l=>l.id===x?.id)?x.id:null;write(x);by('json-editor').open=by('lesson-fields').hidden;message('検証して保存すると取り込みます。');}
+    const backup=x?.version!==undefined;
+    const errors=validate(backup?x:{...data,lessons:[x]},{allowLegacyCategories:true});
+    if(errors.length)throw Error(errors.join('\n'));
+    if(backup&&x.lessons.length&&x.lessons.every(l=>!('published' in l||'approved' in l||'rightsApproved' in l))){
+      throw Error('公開用カタログです。教材単体または教員用バックアップを選んでください。');
+    }
+    if(!mayReplace())return;
+    const updating=!backup&&data.lessons.some(l=>l.id===x.id);
+    const title=backup?'バックアップの復元確認':updating?'同じIDの教材を更新':'新しい教材を追加';
+    mode=backup?'backup':'lesson';selected=updating?x.id:null;
+    editScreen(title);write(x);staged=true;
+    message(backup?'同じIDの教材と設定を復元します。ほかの教材は保持します。':title+'：'+x.title+'（'+x.id+'）。内容を確認し、「検証して保存」を押してください。');
   }catch(e){message('JSONを読み込めません。 '+e.message);}
   finally{by('file').value='';}
 };
@@ -95,35 +160,37 @@ by('save').onclick=()=>attempt(()=>{
   if(loss.length&&!confirm('このブラウザーの伴走が減ります。保存しますか？\n'+loss.join('\n')))return;
   if(mode==='backup'&&!confirm('同じIDの教材と設定を復元しますか？'))return;
   const value=JSON.parse(by('edit').value);
-  persist(next);
-  if(mode==='lesson')selected=value.id;
+  if(mode==='lesson'&&!confirm((selected?'既存教材を上書き更新':'新規教材を追加')+'しますか？\n'+value.title+'（'+value.id+'）\n変更前の状態をブラウザーにバックアップします。'))return;
+  persist(next);baseline=editor.value;staged=false;
+  if(mode==='lesson'){lessonCounts(value);selected=value.id;by('manage-lesson').value=selected;by('editor-heading').textContent='保存済み教材を編集';}
 });
 by('new').onclick=()=>{
+  if(!mayReplace())return;editScreen('新規教材を手入力');staged=true;
   selected=null;mode='lesson';
   write({id:'',title:'',summary:'',year:new Date().getFullYear(),date:'',category:'模試',order:1,approved:false,rightsApproved:false,published:false,groups:[]});
   by('lesson-fields').querySelector('input').focus();
   message('教材情報を入力し、必要に応じて大問と小問を追加してください。');
 };
-by('settings').onclick=()=>{mode='settings';selected=null;write(data.settings);};
+by('settings').onclick=()=>{if(!mayReplace())return;editScreen('サイト設定');staged=false;mode='settings';selected=null;write(data.settings);};
 by('copy').onclick=()=>attempt(()=>{
   if(mode!=='lesson')throw Error('複製する教材を選んでください。');
   if(!confirm('編集中の教材を複製しますか？'))return;
   const l=JSON.parse(by('edit').value);
   let index=1;while(data.lessons.some(x=>x.id===l.id+'-copy-'+index))index++;
   l.id+='-copy-'+index;l.title+='（複製）';l.published=false;l.approved=false;l.rightsApproved=false;
-  selected=null;write(l);message('複製内容を確認して保存してください。');
+  selected=null;staged=true;editScreen('複製した教材を追加');write(l);message('複製内容を確認して保存してください。');
 });
 by('delete').onclick=()=>attempt(()=>{
   if(!selected)throw Error('保存済みの教材を選択してください。');
-  if(confirm('選択した教材をこのブラウザーの一覧から削除しますか？')){persist({...data,lessons:data.lessons.filter(l=>l.id!==selected)});selected=null;editor.value='';renderFields(false);}
+  if(confirm('選択した教材をこのブラウザーの一覧から削除しますか？')){persist({...data,lessons:data.lessons.filter(l=>l.id!==selected)});selected=null;editor.value='';baseline='';staged=false;renderFields(false);navigate('library');}
 });
 by('backup').onclick=()=>download('teacher-backup.json',data);
 by('restore-release').onclick=()=>attempt(()=>{
-  const published=released.lessons.find(lesson=>lesson.id===selected);
+  const published=released.lessons.find(lesson=>lesson.id===by('manage-lesson').value);
   if(!published)throw Error('公開版にある教材を一覧で選んでください。');
-  if(!confirm('選択した教材の作業データを公開版で置き換えますか？ 現在の状態は変更直前のバックアップに残ります。'))return;
+  if(!mayReplace()||!confirm('選択した教材の作業データを公開版で置き換えますか？ 現在の状態は変更直前のバックアップに残ります。'))return;
   const restored=toEditable(published);
-  persist({...data,lessons:data.lessons.map(lesson=>lesson.id===selected?restored:lesson)});
+  persist({...data,lessons:data.lessons.map(lesson=>lesson.id===published.id?restored:lesson)});
   selectLesson(restored);
   message('公開版から選択した教材を復元しました。');
 });
@@ -141,7 +208,7 @@ by('export').onclick=()=>attempt(()=>{
 by('preview').onclick=()=>attempt(()=>{
   if(mode!=='lesson')throw Error('教材を選んでください。');
   const next=draft(), errors=validate(next,{allowLegacyCategories:true});if(errors.length)throw Error(errors.join('\n'));
-  const l=next.lessons.at(-1);
+  const l=next.lessons.find(item=>item.id===JSON.parse(editor.value).id);
   const area=by('preview-area');
   area.innerHTML='<h2>生徒用プレビュー</h2><div id="preview-body"></div>';
   const body=by('preview-body');
@@ -153,4 +220,4 @@ by('preview').onclick=()=>attempt(()=>{
   show();area.scrollIntoView();
 });
 for(const id of ['search','year','category'])by(id).oninput=draw;
-draw();if(data.lessons.length)selectLesson(data.lessons[0]);
+draw();navigate('home');
