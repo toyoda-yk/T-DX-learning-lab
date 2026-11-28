@@ -5,7 +5,7 @@ const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
 if(new URLSearchParams(location.search).has('lesson'))teacherEntry.hidden=true;
 bindTeacherLogin(teacherEntry,document.querySelector('#teacher-guide'),'./teacher/');
-const catalog = await fetch('./data/catalog.json').then(r=>{
+const catalog = await fetch('./data/catalog.json',{cache:'no-store'}).then(r=>{
   if (!r.ok) throw Error('教材データを読み込めません。');
   return r.json();
 }).catch(()=>null);

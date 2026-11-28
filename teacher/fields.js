@@ -1,4 +1,5 @@
 import {esc,examCategories,examCategory} from '../core.js';
+import {coachUnitFromQuestion} from '../catalog.js';
 
 const field=(key,label,value='',type='text')=>`<label>${label}
   ${type==='textarea'? `<textarea rows="3" data-field="${key}">${esc(value)}</textarea>`
@@ -78,7 +79,7 @@ export function lessonFields(root,editor){
       <button type="button" data-add="coach">学習単位を追加</button>
       ${split?'<button type="button" data-add="remove-coach">この学習単位を削除</button>':''}
       </div>
-      <p>学習単位を登録すると、生徒用の伴走には各単位を表示します。体験教材と類題は小問に登録します。</p>
+      <p>学習単位を初めて追加すると、登録済みの伴走を先頭の単位に引き継ぎます。体験教材と類題は小問に登録します。</p>
       ${split?`<div class="row">${field('coach.label','枝問・学習単位名',coach.label)}
       ${field('coach.symbols','学習単位の解答記号',coach.symbols)}
       ${field('coach.pages','学習単位の参照ページ',coach.pages)}</div>
@@ -87,6 +88,7 @@ export function lessonFields(root,editor){
       ${field('lesson.rules','教材全体の追加指示',l.rules,'textarea')}
       ${field('group.rules','大問・単元の追加指示',g.rules,'textarea')}
       </details><details><summary>解説Webアプリ</summary>
+      <p>テーマ別の実験教材 ${q.labUnits?.length||0}件。追加・編集する場合は「JSONを直接編集」で、この小問の <code>labUnits</code> を設定してください。</p>
       ${select('lab','体験教材',[['','未登録'],['board','既存の盤面デモ'],['prediction','予想ステップ付きの表'],['link','Webアプリへのリンク']],q.lab?.type||'')}
       ${q.lab?.type==='prediction'?'<p>表と予想ステップの詳細は「JSONを直接編集」で編集できます。</p>':''}
       ${q.lab?.type==='link'?field('lab.url','予想してから操作できるWebアプリのHTTPS URL',q.lab.url,'url'):''}
@@ -115,8 +117,10 @@ export function lessonFields(root,editor){
     if(kind==='coach'||kind==='remove-coach'){
       const q=question(l);
       if(kind==='coach'){
-        q.coachUnits??=[];
-        q.coachUnits.push({label:q.label,symbols:'',pages:q.pages,goal:'',first:''});
+        if(!q.coachUnits){
+          q.coachUnits=q.first?.trim()?[coachUnitFromQuestion(q)]:[];
+        }
+        q.coachUnits.push({coachId:crypto.randomUUID(),label:q.label,symbols:'',pages:q.pages,goal:'',first:''});
         coachIndex=q.coachUnits.length-1;
       }else{
         if(!confirm('この学習単位を削除しますか？'))return;
@@ -134,7 +138,7 @@ export function lessonFields(root,editor){
       questionIndex=0;
     }else{
       const g=group(l);
-      g.questions.push({label:'問'+(g.questions.length+1),symbols:'',pages:'',goal:'',approved:false});
+      g.questions.push({coachId:crypto.randomUUID(),label:'問'+(g.questions.length+1),symbols:'',pages:'',goal:'',approved:false});
       questionIndex=g.questions.length-1;
     }
     write(l);show(true);

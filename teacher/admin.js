@@ -2,13 +2,22 @@ import {validate,publicCatalog} from '../catalog.js';
 import {lessonView} from '../student.js';
 import {lessonFields} from './fields.js';
 import {examCategory,examCategories} from '../core.js';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
+const backupKey=key+':previous';
 const by=id=>document.getElementById(id);
-let data=JSON.parse(localStorage.getItem(key)||'null');
+const released=await fetch('../data/catalog.json',{cache:'no-store'}).then(r=>r.json());
+function toEditable(lesson){
+  const editable=structuredClone(lesson);
+  Object.assign(editable,{approved:true,rightsApproved:true,published:true});
+  for(const group of editable.groups)for(const question of group.questions)question.approved=true;
+  return editable;
+}
+let savedStorage=localStorage.getItem(key);
+let data=JSON.parse(savedStorage||'null');
 if(!data){
-  data=await fetch('../data/catalog.json').then(r=>r.json());
-  data.lessons.forEach(l=>{l.approved=false;l.rightsApproved=false;l.published=false;});
+  data={...released,lessons:released.lessons.map(toEditable)};
 }
 data.lessons.forEach(lesson=>{lesson.category=examCategory(lesson.category);});
 let selected=null, mode='lesson';
@@ -25,8 +34,13 @@ const message=t=>{by('message').textContent=t;};
 function persist(next){
   const errors=validate(next,{allowLegacyCategories:true});
   if(errors.length)throw Error(errors.join('\n'));
+  if(localStorage.getItem(key)!==savedStorage)throw Error('別のタブで教材が更新されました。再読み込みしてから変更してください。');
   next.lessons.forEach(lesson=>{lesson.category=examCategory(lesson.category);});
-  localStorage.setItem(key,JSON.stringify(next));
+  const previous=JSON.stringify(data);
+  const updated=JSON.stringify(next);
+  if(previous!==updated)localStorage.setItem(backupKey,previous);
+  localStorage.setItem(key,updated);
+  savedStorage=updated;
   data=next;draw();message('保存しました。');
 }
 function draw(){
@@ -48,7 +62,12 @@ function attempt(fn){try{fn();}catch(e){message('入力を確認してくださ�
 function draft(){
   const x=JSON.parse(by('edit').value);
   if(mode==='settings')return {...data,settings:x};
-  if(mode==='backup')return x;
+  if(mode==='backup'){
+    const errors=validate(x,{allowLegacyCategories:true});
+    if(errors.length)throw Error(errors.join('\n'));
+    const imported=new Set(x.lessons.map(lesson=>lesson.id));
+    return {...x,lessons:[...data.lessons.filter(lesson=>!imported.has(lesson.id)),...x.lessons]};
+  }
   if(!examCategories.includes(examCategory(x?.category)))throw Error('カテゴリは模試・模擬試験・定期考査から選択してください。');
   if(selected&&selected!==x?.id)throw Error('教材IDは変更できません。複製で新しい教材を作ってください。');
   if(!selected&&data.lessons.some(l=>l.id===x?.id))throw Error('既存の教材IDです。');
@@ -63,12 +82,22 @@ by('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;
     const x=JSON.parse(await file.text());
-    if(x?.version!==undefined){mode='backup';selected=null;write(x);message('保存すると教材・設定の全件を復元します。');}
+    if(x?.version!==undefined){mode='backup';selected=null;write(x);message('保存すると同じIDの教材と設定を復元します。バックアップにない教材は保持します。');}
     else{mode='lesson';selected=data.lessons.some(l=>l.id===x?.id)?x.id:null;write(x);by('json-editor').open=by('lesson-fields').hidden;message('検証して保存すると取り込みます。');}
   }catch(e){message('JSONを読み込めません。 '+e.message);}
   finally{by('file').value='';}
 };
-by('save').onclick=()=>attempt(()=>{const next=draft();if(mode==='backup'&&!confirm('教材と設定をバックアップの内容に置き換えますか？'))return;const value=JSON.parse(by('edit').value);persist(next);if(mode==='lesson')selected=value.id;});
+by('save').onclick=()=>attempt(()=>{
+  const next=draft();
+  const errors=validate(next,{allowLegacyCategories:true});
+  if(errors.length)throw Error(errors.join('\n'));
+  const loss=catalogLoss(catalogInventory(data),catalogInventory(next));
+  if(loss.length&&!confirm('このブラウザーの伴走が減ります。保存しますか？\n'+loss.join('\n')))return;
+  if(mode==='backup'&&!confirm('同じIDの教材と設定を復元しますか？'))return;
+  const value=JSON.parse(by('edit').value);
+  persist(next);
+  if(mode==='lesson')selected=value.id;
+});
 by('new').onclick=()=>{
   selected=null;mode='lesson';
   write({id:'',title:'',summary:'',year:new Date().getFullYear(),date:'',category:'模試',order:1,approved:false,rightsApproved:false,published:false,groups:[]});
@@ -89,7 +118,26 @@ by('delete').onclick=()=>attempt(()=>{
   if(confirm('選択した教材をこのブラウザーの一覧から削除しますか？')){persist({...data,lessons:data.lessons.filter(l=>l.id!==selected)});selected=null;editor.value='';renderFields(false);}
 });
 by('backup').onclick=()=>download('teacher-backup.json',data);
-by('export').onclick=()=>attempt(()=>download('catalog.json',publicCatalog(data)));
+by('restore-release').onclick=()=>attempt(()=>{
+  const published=released.lessons.find(lesson=>lesson.id===selected);
+  if(!published)throw Error('公開版にある教材を一覧で選んでください。');
+  if(!confirm('選択した教材の作業データを公開版で置き換えますか？ 現在の状態は変更直前のバックアップに残ります。'))return;
+  const restored=toEditable(published);
+  persist({...data,lessons:data.lessons.map(lesson=>lesson.id===selected?restored:lesson)});
+  selectLesson(restored);
+  message('公開版から選択した教材を復元しました。');
+});
+by('previous-backup').onclick=()=>attempt(()=>{
+  const previous=localStorage.getItem(backupKey);
+  if(!previous)throw Error('変更直前のバックアップはまだありません。');
+  download('teacher-backup-before-change.json',JSON.parse(previous));
+});
+by('export').onclick=()=>attempt(()=>{
+  const candidate=publicCatalog(data);
+  const loss=catalogLoss(catalogInventory(released),catalogInventory(candidate));
+  if(loss.length&&!confirm('現在の公開版から教材・伴走が減ります。意図した変更として確認用JSONを書き出しますか？\n'+loss.join('\n')))return;
+  download('catalog.json',candidate);
+});
 by('preview').onclick=()=>attempt(()=>{
   if(mode!=='lesson')throw Error('教材を選んでください。');
   const next=draft(), errors=validate(next,{allowLegacyCategories:true});if(errors.length)throw Error(errors.join('\n'));

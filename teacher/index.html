@@ -20,7 +20,7 @@
 <details id="json-editor"><summary>JSONを直接編集</summary><label>編集するJSON<textarea id="edit" rows="16" spellcheck="false"></textarea></label></details>
 <div class="row"><button id="save">検証して保存</button><button id="copy">教材を複製</button><button id="delete">教材を削除</button><button id="preview">生徒用プレビュー</button></div>
 <p id="message" role="status" style="white-space:pre-wrap"></p></section>
-<section class="panel"><h2>書き出し</h2><div class="row"><button id="backup">教員用バックアップ</button><button id="export">公開用カタログ</button></div><p>バックアップから全件復元するにはJSONを読み込んでください。集計値と復習優先度は教員用バックアップに保存されます。公開用カタログの変更は公開先へ手動反映します。</p></section>
+<section class="panel"><h2>書き出し・復元</h2><div class="row"><button id="backup">教員用バックアップ</button><button id="previous-backup">変更直前のバックアップ</button><button id="export">公開用カタログ</button><button id="restore-release">選択教材を公開版から復元</button></div><p>この画面の保存先はブラウザーです。公開用カタログを書き出し、教材の正本に取り込んでから配布します。バックアップを読み込むと同じIDの教材と設定を復元し、バックアップにない教材は保持します。</p></section>
 <div id="preview-area"></div>
 </main>
 <script type="module" src="./start.js"></script></html>

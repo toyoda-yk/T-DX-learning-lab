@@ -1,4 +1,5 @@
 import {esc,makePrompt,stepBoard,safeUrl} from './core.js';
+import {experiment} from './experiment.js';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
@@ -7,7 +8,9 @@ export const learningViews=[
 ];
 const activityQuestions=(group,view)=>view==='coach'
   ? group.questions.flatMap(q=>q.coachUnits||[q])
-  : group.questions;
+  : view==='lab'
+    ? group.questions.flatMap(q=>[...(q.labUnits||[]),q.lab].filter(Boolean).map(lab=>({...q,lab})))
+    : group.questions;
 
 export function lessonView(app,lesson,view,onNavigate){
   const current=learningViews.find(item=>item.id===view)
@@ -16,32 +19,39 @@ export function lessonView(app,lesson,view,onNavigate){
   app.innerHTML=`<section class="sub"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
   <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
   <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="./art/${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
-  <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>${current.id==='coach'?'学習単位':'小問'} <select id="question"></select></label></div><div id="activity"></div></div></section>`;
+  <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>${current.id==='practice'?'小問':'学習単位'} <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
   });
   const group=app.querySelector('#group'), question=app.querySelector('#question'), activity=app.querySelector('#activity');
   const opts=(items,label)=>items.map((x,i)=>`<option value="${i}">${esc(label(x))}</option>`).join('');
-  group.innerHTML=opts(lesson.groups,x=>x.label);
   const {id,feature}=current;
-  const readyGroup=lesson.groups.findIndex(g=>activityQuestions(g,id).some(q=>q[feature]));
+  const groups=id==='lab'?lesson.groups.filter(g=>activityQuestions(g,id).length):lesson.groups;
+  group.innerHTML=opts(groups,x=>x.label);
+  if(id==='lab'&&!groups.length){
+    app.querySelector('.activity-selectors').hidden=true;
+    activity.textContent='この試験には解説Webアプリの登録がありません。';
+    return;
+  }
+  const readyGroup=groups.findIndex(g=>activityQuestions(g,id).some(q=>q[feature]));
   if(readyGroup>=0)group.value=String(readyGroup);
   function changeGroup(){
-    const g=lesson.groups[group.value];
+    const g=groups[group.value];
     const questions=g?activityQuestions(g,id):[];
-    question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）'+(id==='coach'?'｜'+x.goal:''));
+    question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）'+(id==='coach'?'｜'+x.goal:id==='lab'?'｜'+(x.lab.title||x.goal):''));
     const ready=questions.findIndex(q=>q[feature]);
     if(ready>=0)question.value=String(ready);
     render();
   }
   function render(){
-    const g=lesson.groups[group.value], q=g&&activityQuestions(g,id)[question.value];
+    const g=groups[group.value], q=g&&activityQuestions(g,id)[question.value];
     if(!q){activity.innerHTML='<p>教材を準備中です。</p>';return;}
     activity.innerHTML=`<h3>${esc(g.label)} ${esc(q.label)} <small>${esc(q.symbols)}</small></h3><p>問題冊子 ${esc(q.pages)} ・ ${esc(g.topic)}</p><p>${esc(q.goal)}</p><div id="body"></div>`;
     const body=activity.querySelector('#body');
     if(id==='coach') coach(body,lesson,g,q);
     if(id==='lab'){
-      if(q.lab?.type==='board') board(body);
+      if(q.lab?.type==='experiment') experiment(body,q.lab);
+      else if(q.lab?.type==='board') board(body);
       else if(q.lab?.type==='prediction') prediction(body,q.lab);
       else if(q.lab?.type==='link' && safeUrl(q.lab.url)) body.innerHTML=`<p>開く前に、学習目標を見て結果を一つ予想し、理由を自分の言葉で説明してみよう。操作したら予想と比べよう。</p><a class="button" href="${esc(q.lab.url)}" target="_blank" rel="noopener noreferrer">体験教材を開く</a>`;
       else body.textContent='体験教材を準備中です。';
