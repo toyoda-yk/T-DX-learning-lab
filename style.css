@@ -70,3 +70,84 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
   .step-label{margin-inline:0}
 }
 @media(max-width:500px){.hero{margin:18px 0 30px;box-shadow:5px 5px var(--ink)}.bar-inner{gap:6px}.panel{box-shadow:4px 4px var(--ink)}.section{margin-bottom:32px}}
+
+/* 試験の学習画面。TOP と教員の編集フォームには適用しない。 */
+.learning-page {
+  --display: "Arial Black", "Yu Gothic", Meiryo, sans-serif;
+  font-size: clamp(16px, 1.5vw, 17px);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.learning-page h1 {font: 950 clamp(30px, 4vw, 36px)/1.3 var(--display)}
+.learning-page h2, .learning-page .study-heading h3 {font: 900 clamp(24px, 3vw, 28px)/1.45 var(--display)}
+.learning-page .crumb, .learning-page .study-ref {font-size: clamp(13px, 1.6vw, 14px); color: #505057}
+.learning-page .panel {padding: clamp(14px, 3vw, 32px)}
+.learning-page .activity-selectors {padding-bottom: 16px; border-bottom: 2px solid var(--ink); align-items: stretch}
+.learning-page .activity-selectors label:last-child {flex: 1 1 280px}
+.learning-page select, .learning-page textarea, .learning-page input:not([type=radio]) {
+  display: block; width: 100%; min-width: 0; margin-top: 5px; padding: 9px 12px;
+  background: white; border: 2px solid var(--ink); border-radius: 3px; line-height: 1.55;
+  font-family: inherit; font-size: 16px; font-weight: 500;
+}
+.learning-page select {text-overflow: ellipsis}
+.learning-page textarea {min-height: 80px; resize: vertical}
+.learning-page .prompt {min-height: 190px}
+.learning-page .study-heading {margin: 22px 0 14px; border-left: 7px solid var(--ink); padding-left: 14px}
+.learning-page .study-ref {margin: 0 0 3px}
+.learning-page .study-heading h3 {margin: 0}
+.study-panel {--accent: white; --tint: white; margin-block: 12px; padding: clamp(13px, 2vw, 22px);
+  background: linear-gradient(90deg,var(--accent) 6px,transparent 6px),var(--tint);
+  border: 2px solid var(--ink); box-shadow: 3px 3px var(--ink); min-width: 0}
+.tone-focus {--accent: #45dbee; --tint: #e8fbff}
+.tone-ask {--accent: #ffe500; --tint: #fff9d8}
+.tone-check {--accent: #ff77b9; --tint: #fff0f7}
+.study-panel h4 {display: flex; align-items: center; flex-wrap: wrap; gap: .45em; margin: 0 0 .6em;
+  font: 900 clamp(20px, 2.2vw, 24px)/1.4 var(--display)}
+.study-step {font: 900 14px/1.5 var(--display); letter-spacing: .06em; background: var(--ink); color: white; padding: 2px 8px; transform: skew(-5deg)}
+.study-icon {display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; font: 900 17px/1 Arial,sans-serif;
+  border-radius: 50%; border: 2px solid; background: var(--accent)}
+.study-panel label, .study-panel legend {font-size: 18px; font-weight: 800}
+.study-panel fieldset {min-width: 0; background: white}
+.study-panel fieldset label {font-size: 16px; font-weight: 600}
+.study-panel > :last-child, .study-panel p:last-child {margin-bottom: 0}
+.study-panel button,.study-panel .button {font: 800 16px/1.5 var(--display)}
+.study-panel button.secondary {background: white}
+.study-panel .row {align-items: center}
+.study-panel .status:empty, .study-panel [role=status]:empty, .learning-page .feedback:empty {display: none}
+.study-hint {border-left: 4px solid #008697; padding: 7px 12px; margin-top: 12px; background: #d8f9ff}
+.study-panel summary {padding: 4px 0}
+.study-panel details[open] > summary {margin-bottom: 6px}
+.study-pair {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: 12px 24px; align-items: center}
+.study-pair > * {min-width: 0}
+.study-panel .lab-table {background: white}
+.study-panel table {width: 100%; font-variant-numeric: tabular-nums}
+.study-panel .bit-grid table, .study-panel .board-grid table {width: auto}
+.bit-grid td,.board-grid td {min-width: 2.4em; text-align: center; font-weight: 900}
+.bit-grid tbody tr:last-child, .bit-grid td:last-child {background: #e3f9fd}
+.study-figure {margin: 12px 0; padding: 12px; border: 2px dashed #8a9199; background: white}
+.study-figure figcaption,.lab-chart figcaption {font-size: 14px; margin-top: 8px; color: #444}
+.pixel-grid {display: grid; width: min(100%,calc(var(--cols)*22px)); grid-template-columns: repeat(var(--cols),1fr); border: 1px solid #222}
+.pixel-grid i {aspect-ratio: 1; border: 1px solid #222}
+.hub-diagram {display: grid; grid-template-columns: 1fr minmax(22px,12%) 1fr; align-items: center}
+.hub-node {padding: 7px; background: #edf8ff; border: 2px solid; border-radius: 6px}
+.hub-ports {display: flex; flex-wrap: wrap; gap: 2px}
+.hub-ports b {background: white; border: 1px solid; font: bold 13px/1.4 monospace; padding: 0 2px}
+.hub-wire i {display: block; margin: 3px 0; border-top: 3px solid}
+.study-metrics {display: flex; flex-wrap: wrap; gap: 8px 26px}
+.study-metrics > div {min-width: 6em; padding: 5px 12px; border-left: 3px solid; background: white}
+.study-metrics strong {display: block; font: 900 clamp(28px,3.3vw,36px)/1.3 var(--display)}
+.study-metrics + p {margin-top: 12px}
+.coach-guide {padding-left: 2em}
+.coach-guide li::marker {font-weight: 900}
+.learning-page .feedback:not(:empty) {padding: 10px 14px; border-inline-start: 4px solid; background: #d8f9ff}
+@media (max-width:640px) {
+  .study-pair {grid-template-columns: minmax(0,1fr)}
+  .learning-page .activity-selectors {display: grid; grid-template-columns: minmax(0,1fr)}
+  .learning-page .activity-selectors[hidden] {display: none}
+  .study-panel .lab-table th,.study-panel .lab-table td {padding: .3rem .45rem}
+}
+
+@media (min-width: 800px) {
+  .learning-page form:has(> .study-panel + .study-panel) {display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); gap: 14px}
+  .learning-page form:has(> .study-panel + .study-panel) > .study-panel {margin-block: 0 12px}
+}

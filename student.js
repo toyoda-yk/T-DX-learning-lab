@@ -1,6 +1,8 @@
 import {esc,makePrompt,stepBoard,safeUrl} from './core.js';
 import {experiment} from './experiment.js';
 
+import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js';
+
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
   {id:'lab',label:'解説Webアプリ',feature:'lab',art:'try',description:'結果を予想し、操作して、仕組みを確かめる。'},
@@ -16,9 +18,10 @@ export function lessonView(app,lesson,view,onNavigate){
   const current=learningViews.find(item=>item.id===view)
     || learningViews.find(item=>lesson.groups.some(g=>activityQuestions(g,item.id).some(q=>q[item.feature])))
     || learningViews[0];
-  app.innerHTML=`<section class="sub"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
+  const artBase=onNavigate && /\/teacher\/(?:index\.html)?$/.test(location.pathname)?'../art/':'./art/';
+  app.innerHTML=`<section class="sub learning-page"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
   <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
-  <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="./art/${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
+  <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="${artBase}${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
   <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>${current.id==='practice'?'小問':'学習単位'} <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
@@ -46,14 +49,14 @@ export function lessonView(app,lesson,view,onNavigate){
   function render(){
     const g=groups[group.value], q=g&&activityQuestions(g,id)[question.value];
     if(!q){activity.innerHTML='<p>教材を準備中です。</p>';return;}
-    activity.innerHTML=`<h3>${esc(g.label)} ${esc(q.label)} <small>${esc(q.symbols)}</small></h3><p>問題冊子 ${esc(q.pages)} ・ ${esc(g.topic)}</p><p>${esc(q.goal)}</p><div id="body"></div>`;
+    activity.innerHTML=`<header class="study-heading"><p class="study-ref">${esc(g.label)} ${esc(q.label)}（${esc(q.symbols)}） ・ 問題冊子 ${esc(q.pages)}</p><h3>${esc(id==='lab'?(q.lab.title||q.goal):q.goal)}</h3></header><div id="body"></div>`;
     const body=activity.querySelector('#body');
     if(id==='coach') coach(body,lesson,g,q);
     if(id==='lab'){
       if(q.lab?.type==='experiment') experiment(body,q.lab);
       else if(q.lab?.type==='board') board(body);
       else if(q.lab?.type==='prediction') prediction(body,q.lab);
-      else if(q.lab?.type==='link' && safeUrl(q.lab.url)) body.innerHTML=`<p>開く前に、学習目標を見て結果を一つ予想し、理由を自分の言葉で説明してみよう。操作したら予想と比べよう。</p><a class="button" href="${esc(q.lab.url)}" target="_blank" rel="noopener noreferrer">体験教材を開く</a>`;
+      else if(q.lab?.type==='link' && safeUrl(q.lab.url)) externalLab(body,q);
       else body.textContent='体験教材を準備中です。';
     }
     if(id==='practice') practice(body,q.practice);
@@ -64,13 +67,13 @@ export function lessonView(app,lesson,view,onNavigate){
 }
 function coach(body,lesson,g,q){
   if(!q.first){body.textContent='伴走教材を準備中です。';return;}
-  body.innerHTML=`<ol><li>手元の問題冊子を準備する。</li><li>専用プロンプトをコピーする。</li><li>Geminiを開く。</li><li>プロンプトを貼り付けて送信する。</li><li>AIからの問いかけに自分の言葉で答える。</li></ol>
+  body.innerHTML=studyPanel('Geminiでの進め方','focus',`<ol class="coach-guide"><li>手元の問題冊子を準備する。</li><li>専用プロンプトをコピーする。</li><li>Geminiを開く。</li><li>プロンプトを貼り付けて送信する。</li><li>AIからの問いかけに自分の言葉で答える。</li></ol>`)+studyPanel('冊子と利用上の注意','paper',`
   ${q.dependency?`<p>関連する学習単位：${esc(q.dependency)}</p>`:''}
   ${q.materialsRequired===true?`<aside class="coach-materials" aria-label="追加参照資料"><strong>追加参照資料が必要です</strong><p>${esc(q.materialsNote || '冊子の該当ページを手元で確認してください。')}</p><p>問題や公式解説の画像を添付せず、確認した条件を自分の言葉で伝えてください。</p></aside>`:''}
   <p>ブラウザー版Geminiをログインなしで使える場合は、テキストだけで進めます。利用できるかどうかは端末や利用条件によって異なります。ファイルの添付は不要です。</p>
   <ul><li>氏名・学校名・成績などの個人情報を入力しないでください。</li><li>AIに答えだけを求めず、考えたことや迷ったところを自分の言葉で伝えてください。</li></ul>
   <p class="muted">Geminiには利用回数の制限や誤答、指示どおりに応答しない場合があります。会話は学習LABに保存されません。</p>
-  <label>伴走プロンプト<textarea readonly class="prompt"></textarea></label><div class="row"><button type="button">プロンプトをコピー</button><a class="button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Geminiを開く</a></div><p role="status" class="status"></p>`;
+  `)+studyPanel('専用プロンプトで始める','ask',`<label>伴走プロンプト<textarea readonly class="prompt"></textarea></label><div class="row"><button type="button">プロンプトをコピー</button><a class="button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Geminiを開く</a></div><p role="status" class="status"></p>`);
   const field=body.querySelector('textarea'), status=body.querySelector('[role=status]');
   field.value=makePrompt(lesson,g,q);
   body.querySelector('button').onclick=async()=>{
@@ -81,8 +84,10 @@ function coach(body,lesson,g,q){
 function board(body){
   let occupied=[], attempts=0;
   const coords=[0,0,5,5,7];
-  body.innerHTML=`<p>同じマスが選ばれたときの盤面と、二つのカウントに注目しよう。乱数の結果を再現した練習です。</p><div class="board" aria-label="配置盤面"></div><p id="counts"></p><p id="next"></p>
-  <form><label>次に配置成功数はどうなる？ <select required><option value="">選ぶ</option><option value="more">1増える</option><option value="same">変わらない</option></select></label><div class="row"><button>予想して実行</button><button type="button" id="reset">最初から</button></div></form><p class="feedback" role="status"></p>`;
+  body.innerHTML=labStart('<p>同じマスが選ばれたときの盤面と、二つのカウントに注目しよう。</p>',
+    '<div class="study-pair"><div class="board" aria-label="配置盤面"></div><div><p id="counts"></p><p id="next"></p></div></div>',
+    '<label>次に配置成功数はどうなる？ <select required><option value="">選ぶ</option><option value="more">1増える</option><option value="same">変わらない</option></select></label>'+hintSteps('次の座標を、行と列の順に探そう。','そのマスにすでに印はありますか。'),
+    '<div class="row"><button>予想して実行</button><button type="button" class="secondary" id="reset">最初から</button></div><p class="feedback" role="status"></p>');
   const form=body.querySelector('form'), select=form.querySelector('select'), next=body.querySelector('#next'), feedback=body.querySelector('.feedback');
   function draw(){
     body.querySelector('.board').innerHTML=Array.from({length:9},(_,i)=>occupied.includes(i)?'<span class="cell marked" aria-label="配置済み">×</span>':'<span class="cell" aria-label="空き">・</span>').join('');
@@ -95,45 +100,66 @@ function board(body){
     e.preventDefault();
     if(!select.value || attempts>=coords.length)return;
     const result=stepBoard(occupied,attempts,coords[attempts]);
-    feedback.textContent=(select.value===(result.duplicate?'same':'more')?'予想どおり。':'盤面を実行前と比べてみよう。')+(result.duplicate?'選んだマスは配置済みだったため、成功数は変わりません。':'空きマスに配置したので、成功数が1増えました。');
+    const before=occupied.length;
+    labFinish(body,`<p>予想：${esc(select.selectedOptions[0].textContent)}</p><div class="study-metrics"><div>実行前<strong>${before}</strong></div><div>実行後<strong>${result.occupied.length}</strong></div></div>`,
+      '<p>今回選んだマスの、配置前の印に注目しよう。</p>',
+      '<p>'+(result.duplicate?'すでに配置済みだったので試行回数だけが増えました。':'空きマスに置けたので、試行回数と成功数がともに増えました。')+'</p>');
+    feedback.textContent='盤面を更新しました。';
     ({occupied,attempts}=result);select.value='';draw();
   };
-  body.querySelector('#reset').onclick=()=>{occupied=[];attempts=0;select.value='';feedback.textContent='';draw();};
+  body.querySelector('#reset').onclick=()=>{occupied=[];attempts=0;select.value='';feedback.textContent='';body.querySelector('.study-outcome').hidden=true;body.querySelectorAll('details').forEach(el=>el.open=false);draw();};
   draw();
 }
 function prediction(body,lab){
-  body.innerHTML=`<h4>${esc(lab.title)}</h4><p>${esc(lab.intro)}</p><div class="lab-table" role="region" aria-label="観察する表" tabindex="0"><table><thead><tr>${lab.columns.map(x=>`<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${lab.rows.map(row=>`<tr>${row.map((x,i)=>i===0?`<th scope="row">${esc(x)}</th>`:`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  <p id="lab-step"></p><div id="lab-exercise"></div>`;
+  const table=`<div class="lab-table" tabindex="0"><table><thead><tr>${lab.columns.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${lab.rows.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   let index=0;
-  const label=body.querySelector('#lab-step'), exercise=body.querySelector('#lab-exercise');
   function show(){
-    label.textContent=`予想 ${index+1} / ${lab.steps.length}`;
-    practice(exercise,lab.steps[index],index<lab.steps.length-1?()=>{
-      index++;
-      show();
-      exercise.querySelector('input').focus();
-    }:null);
+    const p=lab.steps[index];
+    body.innerHTML=labStart('<p>'+esc(lab.intro)+'</p>',table,
+      '<p>予想 '+(index+1)+' / '+lab.steps.length+'</p>'+exerciseInputs(p)+hintSteps('比較する行と列を選んでみよう。',p.hint||'条件を一つずつ言い換えてみよう。'),
+      '<button>予想を確かめる</button><p role="status"></p>');
+    const form=body.querySelector('form'),status=form.querySelector('[role=status]');
+    form.oninput=()=>{body.querySelector('.study-outcome').hidden=true;status.textContent='';};
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!hasReason(form,status))return;
+      const selected=Number(new FormData(form).get('answer'));
+      if(selected!==p.answer){status.textContent='予想と結果が異なります。ヒントを開いて表に戻ってみよう。';return;}
+      status.textContent='判定しました。';
+      labFinish(body,'<p>予想「'+esc(p.options[selected])+'」と結果が一致しました。</p>',
+        '<p>'+esc(p.hint||'選択の根拠にした行と列を確認しよう。')+'</p>','<p>'+esc(p.explanation)+'</p>',
+        '<button type="button">'+(index+1<lab.steps.length?'次の予想へ':'最初から')+'</button>');
+      body.querySelector('.study-outcome button').onclick=()=>{index=(index+1)%lab.steps.length;show();body.querySelector('input').focus();};
+    };
   }
   show();
 }
-
-function practice(body,p,onNext){
+function externalLab(body,q){
+  body.innerHTML=labStart('<p>'+esc(q.goal)+'</p>','<p>冊子 '+esc(q.pages)+' の図や条件を確認しよう。</p>',
+    '<label>何が起きると予想しますか。<textarea required></textarea></label>'+hintSteps('変える条件を一つ選ぼう。','その条件に応じて何が変わるか考えよう。'),
+    `<a class="button" href="${esc(q.lab.url)}" target="_blank" rel="noopener noreferrer">体験教材を開く</a> <button>操作後に予想を振り返る</button>`);
+  body.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    labFinish(body,'<p>予想：'+esc(body.querySelector('textarea').value)+'</p><label>実際にはどうなりましたか。<textarea></textarea></label>',
+      '<p>操作した条件と、それに応じて変わった場所を確かめよう。</p>','<p>外部教材の図や表をもう一度見て、変化の理由を説明してみよう。</p>');
+  };
+}
+function exerciseInputs(p){
+  return `<fieldset><legend>${esc(p.prompt)}</legend>${p.options.map((x,i)=>`<label><input type="radio" name="answer" value="${i}" required> ${esc(x)}</label>`).join('')}</fieldset><label>その答えを選んだ理由<textarea required rows="2"></textarea></label>`;
+}
+function hasReason(form,status){
+  const reason=form.querySelector('textarea');
+  if(reason.value.trim())return true;
+  status.textContent='答えを選んだ理由を一言書いてみよう。';reason.focus();return false;
+}
+function practice(body,p){
   if(!p){body.textContent='類題を準備中です。';return;}
-  body.innerHTML=`<form><fieldset><legend>${esc(p.prompt)}</legend>${p.options.map((x,i)=>`<label><input type="radio" name="answer" value="${i}" required> ${esc(x)}</label>`).join('')}</fieldset><label>その答えを選んだ理由<textarea required></textarea></label><button>判定する</button></form><p class="feedback" role="status"></p><div class="reflection" hidden><label>どこで迷ったか。次の問題では何を確かめるか。<textarea></textarea></label></div>`;
+  body.innerHTML='<form>'+studyPanel('自分の力で解いてみよう','ask',exerciseInputs(p)+'<button>判定する</button>')+'</form><p class="feedback" role="status"></p><div class="reflection" hidden>'+studyPanel('つまずきを振り返る','check','<label>どこで迷ったか。次の問題では何を確かめるか。<textarea rows="2"></textarea></label>')+'</div>';
   const form=body.querySelector('form'), feedback=body.querySelector('.feedback'), reflection=body.querySelector('.reflection');
-  if(onNext){
-    reflection.innerHTML='<button type="button">次の予想へ</button>';
-    reflection.querySelector('button').onclick=onNext;
-  }
   form.oninput=()=>{feedback.textContent='';reflection.hidden=true;};
   form.onsubmit=e=>{
     e.preventDefault();
-    const reason=form.querySelector('textarea');
-    if(!reason.value.trim()){
-      feedback.textContent='答えを選んだ理由を一言書いてみよう。';
-      reason.focus();
-      return;
-    }
+    if(!hasReason(form,feedback))return;
     const answer=Number(new FormData(form).get('answer'));
     feedback.textContent=answer===p.answer?'正解。 '+p.explanation:'選んだ答えをもう一度確かめよう。'+(p.hint?' '+p.hint:' 条件を一つずつ読み、途中をメモしてみよう。');
     reflection.hidden=answer!==p.answer;
