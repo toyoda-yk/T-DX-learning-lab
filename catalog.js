@@ -1,10 +1,23 @@
 import {safeUrl,examCategory,examCategories} from './core.js';
 
+const coachFields=['first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote','dependency'];
+const questionFields=['label','symbols','pages','goal'];
+
 export function validate(data,{allowLegacyCategories=false}={}){
   const errors=[];
   const check=(valid,path)=>{if(!valid)errors.push(path);};
   const string=x=>typeof x==='string' && x.trim().length>0;
   const strings=(o,keys,path)=>keys.forEach(k=>check(string(o[k]),path+'.'+k));
+  const validateCoach=(item,path)=>{
+    for(const k of coachFields){
+      const value=item[k];
+      if(value===undefined)continue;
+      if(k==='materialsRequired')check(typeof value==='boolean',path+'.'+k);
+      else if(k==='hints')check(Array.isArray(value)&&value.every(string),path+'.'+k);
+      else check(string(value),path+'.'+k);
+    }
+    if(item.materialsRequired===true)check(string(item.materialsNote),path+'.materialsNote（追加資料の案内を入力）');
+  };
   const practice=(p,path)=>{
     if(!p || typeof p!=='object'){check(false,path);return;}
     strings(p,['prompt','explanation'],path);
@@ -32,13 +45,26 @@ export function validate(data,{allowLegacyCategories=false}={}){
       g.questions.forEach((q,n)=>{
         const qp=gp+'.questions['+n+']';
         if(!q){errors.push(qp);return;}
-        strings(q,['label','symbols','pages','goal'],qp);
-        for(const k of ['first','check','reflection','focus','priority','priorityBasis','misconception']) if(q[k]!==undefined) check(string(q[k]),qp+'.'+k);
-        for(const k of ['context','foundation','reading','reasoning','materialsNote']) if(q[k]!==undefined) check(string(q[k]),qp+'.'+k);
-        if(q.materialsRequired!==undefined)check(typeof q.materialsRequired==='boolean',qp+'.materialsRequired');
-        if(q.materialsRequired===true)check(string(q.materialsNote),qp+'.materialsNote（追加資料の案内を入力）');
+        strings(q,questionFields,qp);
+        validateCoach(q,qp);
+        for(const k of ['priority','priorityBasis'])if(q[k]!==undefined)check(string(q[k]),qp+'.'+k);
+        if(q.coachUnits!==undefined){
+          const units=q.coachUnits;
+          check(Array.isArray(units)&&units.length>0,qp+'.coachUnits');
+          if(Array.isArray(units)){
+            const choices=new Set();
+            units.forEach((unit,index)=>{
+              const path=qp+'.coachUnits['+index+']';
+              if(!unit || typeof unit!=='object'){check(false,path);return;}
+              strings(unit,[...questionFields,'first'],path);
+              validateCoach(unit,path);
+              const key=JSON.stringify([unit.label,unit.symbols]);
+              check(!choices.has(key),path+'（問題番号と解答記号の組が重複）');
+              choices.add(key);
+            });
+          }
+        }
         if(q.comparison!==undefined)check(['全国でも難しい','校内で優先して復習'].includes(q.comparison),qp+'.comparison');
-        if(q.hints!==undefined) check(Array.isArray(q.hints)&&q.hints.every(string),qp+'.hints');
         check(q.points==null || (Number.isFinite(q.points)&&q.points>=0),qp+'.points');
         if(q.metrics){
           const m=q.metrics;
@@ -80,7 +106,8 @@ export function publicCatalog(data){
     groups:l.groups.map(g=>({...pick(g,['label','topic','rules']),questions:g.questions.map(q=>{
       const base=pick(q,['label','symbols','pages','goal','points']);
       if(q.approved!==true)return base;
-      Object.assign(base,pick(q,['first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote']));
+      if(q.coachUnits)base.coachUnits=q.coachUnits.map(unit=>pick(unit,[...questionFields,...coachFields]));
+      else Object.assign(base,pick(q,coachFields));
       if(q.practice)base.practice=publicExercise(q.practice);
       if(q.lab)base.lab=publicLab(q.lab);
       return base;

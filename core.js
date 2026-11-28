@@ -15,6 +15,7 @@ export function makePrompt(lesson,group,q){
     ['必要になったときに確認する基礎知識',q.foundation],
     ['図表・処理の読み取り',q.reading],
     ['判断手順',q.reasoning],
+    ['前後の学習単位との関係',q.dependency],
     ['着目点',q.focus],
     ['つまずきの仮説',q.misconception || '返答から確かめる'],
     ...(q.hints||[]).map((hint,index)=>['段階'+(index+1),hint]),

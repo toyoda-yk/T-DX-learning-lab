@@ -5,15 +5,18 @@ export const learningViews=[
   {id:'lab',label:'解説Webアプリ',feature:'lab',art:'try',description:'結果を予想し、操作して、仕組みを確かめる。'},
   {id:'practice',label:'確認・類題演習',feature:'practice',art:'check',description:'別の問題を自力で解き、答えの理由を説明する。'}
 ];
+const activityQuestions=(group,view)=>view==='coach'
+  ? group.questions.flatMap(q=>q.coachUnits||[q])
+  : group.questions;
 
 export function lessonView(app,lesson,view,onNavigate){
   const current=learningViews.find(item=>item.id===view)
-    || learningViews.find(item=>lesson.groups.some(g=>g.questions.some(q=>q[item.feature])))
+    || learningViews.find(item=>lesson.groups.some(g=>activityQuestions(g,item.id).some(q=>q[item.feature])))
     || learningViews[0];
   app.innerHTML=`<section class="sub"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
   <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
   <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="./art/${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
-  <div class="panel"><h2>${current.label}</h2><div class="row"><label>大問 <select id="group"></select></label><label>小問 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
+  <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>${current.id==='coach'?'学習単位':'小問'} <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
   });
@@ -21,17 +24,18 @@ export function lessonView(app,lesson,view,onNavigate){
   const opts=(items,label)=>items.map((x,i)=>`<option value="${i}">${esc(label(x))}</option>`).join('');
   group.innerHTML=opts(lesson.groups,x=>x.label);
   const {id,feature}=current;
-  const readyGroup=lesson.groups.findIndex(g=>g.questions.some(q=>q[feature]));
+  const readyGroup=lesson.groups.findIndex(g=>activityQuestions(g,id).some(q=>q[feature]));
   if(readyGroup>=0)group.value=String(readyGroup);
   function changeGroup(){
-    const questions=lesson.groups[group.value]?.questions||[];
-    question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）');
+    const g=lesson.groups[group.value];
+    const questions=g?activityQuestions(g,id):[];
+    question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）'+(id==='coach'?'｜'+x.goal:''));
     const ready=questions.findIndex(q=>q[feature]);
     if(ready>=0)question.value=String(ready);
     render();
   }
   function render(){
-    const g=lesson.groups[group.value], q=g?.questions[question.value];
+    const g=lesson.groups[group.value], q=g&&activityQuestions(g,id)[question.value];
     if(!q){activity.innerHTML='<p>教材を準備中です。</p>';return;}
     activity.innerHTML=`<h3>${esc(g.label)} ${esc(q.label)} <small>${esc(q.symbols)}</small></h3><p>問題冊子 ${esc(q.pages)} ・ ${esc(g.topic)}</p><p>${esc(q.goal)}</p><div id="body"></div>`;
     const body=activity.querySelector('#body');
@@ -51,6 +55,7 @@ export function lessonView(app,lesson,view,onNavigate){
 function coach(body,lesson,g,q){
   if(!q.first){body.textContent='伴走教材を準備中です。';return;}
   body.innerHTML=`<ol><li>手元の問題冊子を準備する</li><li>プロンプトをコピーする</li><li>OENで許可されたアカウントでGeminiを開き、新しいチャットに貼り付けて送信する</li><li>最初の問いに自分の言葉で答える</li></ol>
+  ${q.dependency?`<p>関連する学習単位：${esc(q.dependency)}</p>`:''}
   ${q.materialsRequired===true?`<aside class="coach-materials" aria-label="追加参照資料"><strong>追加参照資料が必要です</strong><p>${esc(q.materialsNote || '冊子の該当ページを手元で確認してください。')}</p><p>問題や公式解説の画像を添付せず、確認した条件を自分の言葉で伝えてください。</p></aside>`:''}
   <p class="muted">Geminiには利用回数の制限や誤答、指示どおりに応答しない場合があります。会話は学習LABに保存されません。</p>
   <label>伴走プロンプト<textarea readonly class="prompt"></textarea></label><div class="row"><button type="button">プロンプトをコピー</button><a class="button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Geminiを開く</a></div><p role="status" class="status"></p>`;

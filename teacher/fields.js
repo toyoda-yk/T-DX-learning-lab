@@ -10,7 +10,7 @@ const select=(key,label,values,value)=>`<label>${label} <select data-field="${ke
 const categories=examCategories.map(category=>[category,category]);
 
 export function lessonFields(root,editor){
-  let groupIndex=0,questionIndex=0;
+  let groupIndex=0,questionIndex=0,coachIndex=0;
   const lesson=()=>JSON.parse(editor.value);
   const group=l=>l.groups?.[groupIndex];
   const question=l=>group(l)?.questions?.[questionIndex];
@@ -19,7 +19,7 @@ export function lessonFields(root,editor){
   function show(active,reset=false){
     root.hidden=!active;
     if(!active)return;
-    if(reset){groupIndex=0;questionIndex=0;}
+    if(reset){groupIndex=0;questionIndex=0;coachIndex=0;}
     let l;
     try{l=lesson();}catch{root.hidden=true;return;}
     if(!l||!Array.isArray(l.groups)){root.hidden=true;return;}
@@ -50,22 +50,40 @@ export function lessonFields(root,editor){
       ${q?activities(l,g,q):''}`;
   }
 
+  function coachFields(coach,split){
+    return `${field('coach.first','最初の問い',coach.first)}
+      ${field('coach.context','問題固有の設定・条件の要約',coach.context,'textarea')}
+      ${field('coach.foundation','必要な基礎知識',coach.foundation,'textarea')}
+      ${field('coach.reading','図表・プログラムの読み取り方',coach.reading,'textarea')}
+      ${field('coach.reasoning','判断手順（答えの記載は不要）',coach.reasoning,'textarea')}
+      ${check('coach.materialsRequired','追加参照資料が必要',coach.materialsRequired)}
+      ${field('coach.materialsNote','追加参照資料の案内文（必要にチェックした場合は必須）',coach.materialsNote,'textarea')}
+      ${field('coach.hints','段階別ヒント（1行に1つ）',coach.hints?.join('\n'),'textarea')}
+      ${field('coach.focus','着目箇所',coach.focus)}
+      ${field('coach.misconception','つまずきの仮説',coach.misconception)}
+      ${field('coach.check','理解の確認方法',coach.check)}
+      ${field('coach.reflection','振り返りの促し方',coach.reflection)}
+      ${split?field('coach.dependency','前後の学習単位との関係',coach.dependency,'textarea'):''}`;
+  }
+
   function activities(l,g,q){
     const practice=q.practice||{};
+    const split=Boolean(q.coachUnits?.length);
+    if(split&&coachIndex>=q.coachUnits.length)coachIndex=0;
+    const coach=split?q.coachUnits[coachIndex]:q;
     return `<details open><summary>AI伴走型やり直し</summary>
       <p>最初は理解度を尋ね、ヒントは答えを示さず一段ずつ用意します。</p>
-      ${field('question.first','最初の問い',q.first)}
-      ${field('question.context','問題固有の設定・条件の要約',q.context,'textarea')}
-      ${field('question.foundation','必要な基礎知識',q.foundation,'textarea')}
-      ${field('question.reading','図表・プログラムの読み取り方',q.reading,'textarea')}
-      ${field('question.reasoning','判断手順（答えの記載は不要）',q.reasoning,'textarea')}
-      ${check('question.materialsRequired','追加参照資料が必要',q.materialsRequired)}
-      ${field('question.materialsNote','追加参照資料の案内文（必要にチェックした場合は必須）',q.materialsNote,'textarea')}
-      ${field('question.hints','段階別ヒント（1行に1つ）',q.hints?.join('\n'),'textarea')}
-      ${field('question.focus','着目箇所',q.focus)}
-      ${field('question.misconception','つまずきの仮説',q.misconception)}
-      ${field('question.check','理解の確認方法',q.check)}
-      ${field('question.reflection','振り返りの促し方',q.reflection)}
+      <div class="row">
+      ${split?select('pickCoach','学習単位',q.coachUnits.map((u,i)=>[i,`${u.label}（${u.symbols}）｜${u.goal}`]),coachIndex):''}
+      <button type="button" data-add="coach">学習単位を追加</button>
+      ${split?'<button type="button" data-add="remove-coach">この学習単位を削除</button>':''}
+      </div>
+      <p>学習単位を登録すると、生徒用の伴走には各単位を表示します。体験教材と類題は小問に登録します。</p>
+      ${split?`<div class="row">${field('coach.label','枝問・学習単位名',coach.label)}
+      ${field('coach.symbols','学習単位の解答記号',coach.symbols)}
+      ${field('coach.pages','学習単位の参照ページ',coach.pages)}</div>
+      ${field('coach.goal','学習単位のテーマ',coach.goal)}`:''}
+      ${coachFields(coach,split)}
       ${field('lesson.rules','教材全体の追加指示',l.rules,'textarea')}
       ${field('group.rules','大問・単元の追加指示',g.rules,'textarea')}
       </details><details><summary>解説Webアプリ</summary>
@@ -94,6 +112,22 @@ export function lessonFields(root,editor){
     const kind=event.target.dataset.add;
     if(!kind)return;
     const l=lesson();
+    if(kind==='coach'||kind==='remove-coach'){
+      const q=question(l);
+      if(kind==='coach'){
+        q.coachUnits??=[];
+        q.coachUnits.push({label:q.label,symbols:'',pages:q.pages,goal:'',first:''});
+        coachIndex=q.coachUnits.length-1;
+      }else{
+        if(!confirm('この学習単位を削除しますか？'))return;
+        q.coachUnits.splice(coachIndex,1);
+        if(!q.coachUnits.length)delete q.coachUnits;
+        coachIndex=0;
+      }
+      write(l);show(true);root.querySelector('[data-add="coach"]').focus();
+      return;
+    }
+    coachIndex=0;
     if(kind==='group'){
       l.groups.push({label:'第'+(l.groups.length+1)+'問',topic:'',questions:[]});
       groupIndex=l.groups.length-1;
@@ -113,9 +147,13 @@ export function lessonFields(root,editor){
     if(!key)return;
     const l=lesson(),g=group(l),q=question(l);
     const value=input.value;
-    if(key==='pickGroup'||key==='pickQuestion'){
-      if(key==='pickGroup'){groupIndex=Number(value);questionIndex=0;}
-      else questionIndex=Number(value);
+    if(['pickGroup','pickQuestion','pickCoach'].includes(key)){
+      if(key==='pickCoach')coachIndex=Number(value);
+      else{
+        coachIndex=0;
+        if(key==='pickGroup'){groupIndex=Number(value);questionIndex=0;}
+        else questionIndex=Number(value);
+      }
       show(true);
       root.querySelector('[data-field="'+key+'"]').focus();
       return;
@@ -132,17 +170,20 @@ export function lessonFields(root,editor){
       return;
     }
     const [scope,property]=key.split('.');
-    const object={lesson:l,group:g,question:q,lab:q?.lab,practice:q?.practice}[scope];
+    const object={lesson:l,group:g,question:q,coach:q?.coachUnits?.[coachIndex]||q,lab:q?.lab,practice:q?.practice}[scope];
     if(input.type==='checkbox')object[property]=input.checked;
     else if(property==='hints'||property==='options')object[property]=value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
     else if(input.type==='number'){
       if(value==='')delete object[property];
       else object[property]=Number(value)-(property==='answer'?1:0);
-    }else if(['first','focus','misconception','check','reflection','rules','hint','context','foundation','reading','reasoning','materialsNote'].includes(property)&&!value.trim())delete object[property];
+    }else if(['first','focus','misconception','check','reflection','rules','hint','context','foundation','reading','reasoning','materialsNote','dependency'].includes(property)&&!value.trim())delete object[property];
     else object[property]=value;
     if((scope==='group'||scope==='question')&&property==='label'){
       const picker=root.querySelector('[data-field="'+(scope==='group'?'pickGroup':'pickQuestion')+'"]');
       if(picker?.selectedOptions[0])picker.selectedOptions[0].textContent=value||'名称未入力';
+    }
+    if(scope==='coach'&&q.coachUnits&&['label','symbols','goal'].includes(property)){
+      root.querySelector('[data-field="pickCoach"]').selectedOptions[0].textContent=`${object.label}（${object.symbols}）｜${object.goal}`;
     }
     write(l);
   };

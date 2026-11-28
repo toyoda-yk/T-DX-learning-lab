@@ -9,6 +9,7 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
 .lab-table thead{background:#d3faff}
 .coach-materials{margin-block:12px;padding:12px 14px;border-inline-start:4px solid var(--ink);background:#fff3a6}
 .coach-materials p{margin:4px 0 0}
+.activity-selectors label{max-width:100%;min-width:0}
 .teacher-entry{margin-inline-start:auto;font-size:.8rem;color:#dedede;padding:5px 9px;border:1px solid #777;border-radius:4px;white-space:nowrap}
 .teacher-entry span{font-size:1rem}
 .bar a.teacher-entry:hover{color:white;border-color:white}
