@@ -1,8 +1,8 @@
-import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129022934627';
-import {lessonView} from '../student.js?v=20261129022934627';
-import {lessonFields} from './fields.js?v=20261129022934627';
-import {examCategory,examCategories} from '../core.js?v=20261129022934627';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129022934627';
+import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129073355538';
+import {lessonView} from '../student.js?v=20261129073355538';
+import {lessonFields} from './fields.js?v=20261129073355538';
+import {examCategory,examCategories} from '../core.js?v=20261129073355538';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129073355538';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';
@@ -14,12 +14,24 @@ function toEditable(lesson){
   for(const group of editable.groups)for(const question of group.questions)question.approved=true;
   return editable;
 }
+const releaseBase=globalThis.crypto?.subtle
+  ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(released)))),byte=>byte.toString(16).padStart(2,'0')).join('')
+  : null;
+const editableRelease=()=>({...released,lessons:released.lessons.map(toEditable),importBase:releaseBase});
+function matchesRelease(candidate){
+  return JSON.stringify(candidate)===JSON.stringify(publicCatalog(editableRelease()));
+}
 let savedStorage=localStorage.getItem(key);
 let data=JSON.parse(savedStorage||'null');
 if(!data){
-  data={...released,lessons:released.lessons.map(toEditable)};
+  data=editableRelease();
 }
 data.lessons.forEach(lesson=>{lesson.category=examCategory(lesson.category);});
+try{
+  if(matchesRelease(publicCatalog(data)))data.importBase=releaseBase;
+}catch{
+  // Keep older drafts editable even when they need validation before export.
+}
 let selected=null, mode='lesson';
 let staged=false, baseline='';
 const editor=by('edit');
@@ -122,7 +134,7 @@ function draft(){
     const errors=validate(x,{allowLegacyCategories:true});
     if(errors.length)throw Error(errors.join('\n'));
     const imported=new Set(x.lessons.map(lesson=>lesson.id));
-    return {...x,lessons:[...data.lessons.filter(lesson=>!imported.has(lesson.id)),...x.lessons]};
+    return {...x,importBase:x.importBase===data.importBase?data.importBase:null,lessons:[...data.lessons.filter(lesson=>!imported.has(lesson.id)),...x.lessons]};
   }
   if(!examCategories.includes(examCategory(x?.category)))throw Error('カテゴリは模試・模擬試験・定期考査から選択してください。');
   if(selected&&selected!==x?.id)throw Error('教材IDは変更できません。複製で新しい教材を作ってください。');
@@ -208,11 +220,33 @@ by('previous-backup').onclick=()=>attempt(()=>{
   if(!previous)throw Error('変更直前のバックアップはまだありません。');
   download('teacher-backup-before-change.json',JSON.parse(previous));
 });
-by('export').onclick=()=>attempt(()=>{
+function exportCatalog(cloud){
+  if(unsaved())throw Error('先に「検証して保存」を押してください。');
   const candidate=publicCatalog(data);
   const loss=[...catalogLoss(catalogInventory(released),catalogInventory(candidate)),...missingExercises(released,candidate)];
+  if(cloud){
+    if(!releaseBase)throw Error('HTTPSの生徒用サイトで公開用カタログを書き出してください。');
+    if(data.importBase!==releaseBase&&!matchesRelease(candidate)){
+      throw Error('作業データの更新元を確認できません。最新の公開版を開き直し、STEP8の「古い作業データから作り直す」を確認してください。');
+    }
+    if(loss.length)throw Error('現在の公開版から教材・伴走・類題が減ります。公開設定を確認してください。\n'+loss.join('\n'));
+    download('catalog.json',{...candidate,importBase:releaseBase});
+    return;
+  }
   if(loss.length&&!confirm('現在の公開版から教材・伴走・類題が減ります。意図した変更として確認用JSONを書き出しますか？\n'+loss.join('\n')))return;
   download('catalog.json',candidate);
+}
+by('export').onclick=()=>attempt(()=>exportCatalog(true));
+by('export-legacy').onclick=()=>attempt(()=>exportCatalog(false));
+by('reset-from-release').onclick=()=>attempt(()=>{
+  if(!releaseBase)throw Error('HTTPSの生徒用サイトを開いてください。');
+  if(!mayReplace()||!confirm('このブラウザーの作業データを公開版で入れ替えますか？ 現在の状態は変更直前のバックアップに残ります。'))return;
+  const next=editableRelease();
+  if(data.settings.releaseTarget)next.settings={...next.settings,releaseTarget:data.settings.releaseTarget};
+  persist(next);
+  selected=null;mode='lesson';staged=false;baseline='';editor.value='';
+  navigate('publish');
+  message('公開版を読み込みました。必要な追加・編集を行ってください。');
 });
 by('preview').onclick=()=>attempt(()=>{
   if(mode!=='lesson')throw Error('教材を選んでください。');

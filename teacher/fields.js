@@ -1,5 +1,5 @@
-import {esc,examCategories,examCategory} from '../core.js?v=20261129022934627';
-import {coachUnitFromQuestion} from '../catalog.js?v=20261129022934627';
+import {esc,examCategories,examCategory} from '../core.js?v=20261129073355538';
+import {coachUnitFromQuestion} from '../catalog.js?v=20261129073355538';
 
 const field=(key,label,value='',type='text')=>`<label>${label}
   ${type==='textarea'? `<textarea rows="3" data-field="${key}">${esc(value)}</textarea>`
