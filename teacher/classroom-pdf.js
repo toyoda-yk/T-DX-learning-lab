@@ -44,28 +44,35 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   host.classList.add('classroom-pdf');
   host.innerHTML=`
     <h4>PDF資料</h4>
-    <div class="classroom-pdf-tools row" data-pdf-teacher>
-      <label>資料 <select data-pdf-source></select></label>
-      <label>端末のPDFを選ぶ <input type="file" accept="application/pdf,.pdf" data-pdf-file></label>
-      <button type="button" data-pdf-action="bind" hidden></button>
-      <button type="button" data-pdf-action="edit" hidden aria-expanded="false">参照位置を編集</button>
-      <button type="button" data-pdf-action="export">授業用JSONを書き出す</button>
+    <details class="classroom-pdf-preparation" data-pdf-teacher>
+      <summary>授業準備 · PDFの読み込み・位置編集</summary>
+      <div class="classroom-pdf-tools row">
+        <label class="classroom-pdf-long-field">資料 <select data-pdf-source aria-describedby="classroom-pdf-source-name"></select></label>
+        <p id="classroom-pdf-source-name" class="classroom-pdf-selection" data-pdf-source-name></p>
+        <label class="classroom-pdf-long-field">端末のPDFを選ぶ <input type="file" accept="application/pdf,.pdf" data-pdf-file></label>
+        <label data-pdf-page-control hidden>PDFページ <input type="number" min="1" step="1" data-pdf-page></label>
+        <button type="button" data-pdf-action="bind" hidden></button>
+        <button type="button" data-pdf-action="edit" hidden aria-expanded="false">参照位置を編集</button>
+        <button type="button" data-pdf-action="export">授業用JSONを書き出す</button>
+      </div>
       <p role="status" data-pdf-message></p>
-    </div>
+      <section class="classroom-pdf-editor" data-pdf-editor hidden></section>
+    </details>
     <p role="status" data-pdf-status></p>
     <div class="classroom-pdf-tools row" data-pdf-view hidden>
-      <label>着目箇所 <select data-pdf-reference></select></label>
-      <label data-pdf-page-control>PDFページ <input type="number" min="1" step="1" data-pdf-page></label>
+      <label class="classroom-pdf-long-field">着目箇所 <select data-pdf-reference aria-describedby="classroom-pdf-reference-name"></select></label>
+      <p id="classroom-pdf-reference-name" class="classroom-pdf-selection" data-pdf-reference-name></p>
+      <div class="classroom-pdf-tools classroom-pdf-display" data-pdf-display hidden>
       <label data-pdf-region-control hidden>表示する範囲 <select data-pdf-region></select></label>
       <button type="button" data-pdf-action="whole" aria-pressed="false">ページ全体を表示</button>
       <button type="button" data-pdf-action="wide" aria-pressed="false">PDFを全幅表示</button>
       <button type="button" data-pdf-action="rotate">右に90度回転</button>
       <label>表示倍率 <select data-pdf-zoom><option value="1">標準</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+      </div>
     </div>
     <div class="classroom-pdf-stage" data-pdf-stage hidden>
       <div class="classroom-pdf-sheet" data-pdf-sheet></div>
-    </div>
-    <section class="classroom-pdf-editor" data-pdf-editor hidden></section>`;
+    </div>`;
 
   const document=host.ownerDocument;
   const by=selector=>host.querySelector(selector);
@@ -138,7 +145,9 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     const hasPage=canShow();
     host.hidden=!references.length||!sources().length;
     by('[data-pdf-teacher]').hidden=projecting;
+    if(projecting)by('[data-pdf-teacher]').open=false;
     by('[data-pdf-view]').hidden=!loaded&&choices.length<2;
+    by('[data-pdf-display]').hidden=!hasPage;
     by('[data-pdf-page-control]').hidden=projecting||!loaded;
     by('[data-pdf-region-control]').hidden=whole||!matched||regions.length<2||Boolean(draft);
     bindButton.hidden=!loaded||matched;
@@ -158,7 +167,9 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     by('[data-pdf-zoom]').disabled=!hasPage;
     by('[data-pdf-zoom]').value=String(zoom);
     selectOptions(sourcePicker,sources().map(({id,label})=>[id,label]),sourceId||'');
+    by('[data-pdf-source-name]').textContent=source()?.label||'';
     selectOptions(referencePicker,choices.map((choice,index)=>[String(index),referenceLabel(choice)]),String(choices.indexOf(current)));
+    by('[data-pdf-reference-name]').textContent=current?referenceLabel(current):'';
     selectOptions(regionPicker,[['-1','すべての枠'],...regions.map((_,index)=>[String(index),'枠 '+(index+1)])],String(regionIndex));
     pagePicker.max=String(loaded?.numPages||1);
     pagePicker.value=String(page);

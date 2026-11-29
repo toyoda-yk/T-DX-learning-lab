@@ -1,10 +1,10 @@
-import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129124528536';
-import {lessonView} from '../student.js?v=20261129124528536';
-import {lessonFields} from './fields.js?v=20261129124528536';
-import {examCategory,examCategories} from '../core.js?v=20261129124528536';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129124528536';
-import {mountClassroom} from './classroom.js?v=20261129124528536';
-import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261129124528536';
+import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129125828510';
+import {lessonView} from '../student.js?v=20261129125828510';
+import {lessonFields} from './fields.js?v=20261129125828510';
+import {examCategory,examCategories} from '../core.js?v=20261129125828510';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129125828510';
+import {mountClassroom} from './classroom.js?v=20261129125828510';
+import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261129125828510';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';
