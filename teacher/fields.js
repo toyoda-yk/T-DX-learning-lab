@@ -1,5 +1,5 @@
-import {esc,examCategories,examCategory} from '../core.js?v=20261129073355538';
-import {coachUnitFromQuestion} from '../catalog.js?v=20261129073355538';
+import {esc,examCategories,examCategory} from '../core.js?v=20261129093855056';
+import {coachUnitFromQuestion} from '../catalog.js?v=20261129093855056';
 
 const field=(key,label,value='',type='text')=>`<label>${label}
   ${type==='textarea'? `<textarea rows="3" data-field="${key}">${esc(value)}</textarea>`
@@ -9,6 +9,13 @@ const check=(key,label,value)=>`<label><input type="checkbox" data-field="${key}
 const options=(values,selected)=>values.map(([value,label])=>`<option value="${esc(value)}" ${String(value)===String(selected)?'selected':''}>${esc(label)}</option>`).join('');
 const select=(key,label,values,value)=>`<label>${label} <select data-field="${key}">${options(values,value)}</select></label>`;
 const categories=examCategories.map(category=>[category,category]);
+const approvedCount=questions=>questions.filter(q=>q.approved===true).length;
+const countLabel=(approved,total)=>`公開指定済み ${approved} / ${total}`;
+const groupLabel=(g,i)=>{
+  const questions=g.questions||[];
+  return `${g.label||'大問 '+(i+1)}（${countLabel(approvedCount(questions),questions.length)}）`;
+};
+const questionLabel=(q,i)=>`${q.label||'小問 '+(i+1)}（${q.approved===true?'公開指定済み':'未指定'}）`;
 
 export function lessonFields(root,editor){
   let groupIndex=0,questionIndex=0,coachIndex=0;
@@ -28,6 +35,8 @@ export function lessonFields(root,editor){
     const g=group(l);
     if(questionIndex>=g?.questions?.length)questionIndex=0;
     const q=question(l);
+    const questions=l.groups.flatMap(group=>group.questions||[]);
+    const approved=approvedCount(questions);
     const category=examCategory(l.category);
     const categoryOptions=examCategories.includes(category)?categories:[['','選択してください'],...categories];
     root.innerHTML=`<fieldset><legend>教材情報</legend><div class="row">
@@ -38,15 +47,25 @@ export function lessonFields(root,editor){
       ${check('lesson.approved','内容確認済み',l.approved)}${check('lesson.rightsApproved','権利確認済み',l.rightsApproved)}
       ${check('lesson.published','公開用カタログに含める',l.published)}
       </fieldset>
+      <fieldset class="question-publication"><legend>小問の一括公開設定</legend>
+        <p>この教材のすべての大問が対象です。個別の指定は下の小問欄で変更できます。</p>
+        <div class="row">
+          <button type="button" data-question-publication="all" ${questions.length?'':'disabled'}>全小問を公開指定する</button>
+          <button type="button" data-question-publication="none" ${questions.length?'':'disabled'}>全小問の公開指定を解除する</button>
+        </div>
+        <p class="question-publication-count" role="status" data-publication-count>${countLabel(approved,questions.length)}</p>
+        <progress aria-label="この教材の小問の公開指定状況" data-publication-progress max="${questions.length||1}" value="${approved}"></progress>
+        <p>変更は「検証して保存」で保存されます。教材全体の確認・公開設定は上の「教材情報」で指定します。</p>
+      </fieldset>
       <fieldset><legend>大問・小問</legend><div class="row">
-        ${l.groups.length?select('pickGroup','大問',l.groups.map((x,i)=>[i,x.label||'大問 '+(i+1)]),groupIndex):''}
+        ${l.groups.length?select('pickGroup','大問',l.groups.map((x,i)=>[i,groupLabel(x,i)]),groupIndex):''}
         <button type="button" data-add="group">大問を追加</button>
-        ${g?.questions?.length?select('pickQuestion','小問',g.questions.map((x,i)=>[i,x.label||'小問 '+(i+1)]),questionIndex):''}
+        ${g?.questions?.length?select('pickQuestion','小問',g.questions.map((x,i)=>[i,questionLabel(x,i)]),questionIndex):''}
         ${g?'<button type="button" data-add="question">小問を追加</button>':''}
       </div>
       ${g?`<div class="row">${field('group.label','大問名',g.label)}${field('group.topic','単元・テーマ',g.topic)}</div>`:''}
       ${q?`<div class="row">${field('question.label','小問名',q.label)}${field('question.symbols','解答記号',q.symbols)}${field('question.pages','参照ページ',q.pages)}</div>
-        ${field('question.goal','学習目標',q.goal)}${check('question.approved','この小問の活動を公開用カタログに含める',q.approved)}`:''}
+        ${field('question.goal','学習目標',q.goal)}${check('question.approved','この小問の活動を公開用カタログに含める',q.approved===true)}`:''}
       </fieldset>
       ${q?activities(l,g,q):''}`;
   }
@@ -125,7 +144,37 @@ export function lessonFields(root,editor){
     }
   }
 
+  function updatePublication(l){
+    const questions=l.groups.flatMap(g=>g.questions||[]);
+    const approved=approvedCount(questions);
+    root.querySelector('[data-publication-count]').textContent=countLabel(approved,questions.length);
+    root.querySelector('[data-publication-progress]').value=approved;
+    const groups=root.querySelector('[data-field="pickGroup"]');
+    if(groups)l.groups.forEach((g,i)=>{groups.options[i].textContent=groupLabel(g,i);});
+    const picker=root.querySelector('[data-field="pickQuestion"]');
+    if(picker)group(l).questions.forEach((q,i)=>{picker.options[i].textContent=questionLabel(q,i);});
+  }
+
   root.onclick=event=>{
+    const publication=event.target.dataset.questionPublication;
+    if(publication==='all'||publication==='none'){
+      const l=lesson();
+      const approved=publication==='all';
+      let changed=false;
+      for(const g of l.groups){
+        for(const q of g.questions||[]){
+          if((q.approved===true)===approved)continue;
+          q.approved=approved;
+          changed=true;
+        }
+      }
+      if(!changed)return;
+      write(l);
+      const checkbox=root.querySelector('[data-field="question.approved"]');
+      if(checkbox)checkbox.checked=approved;
+      updatePublication(l);
+      return;
+    }
     const kind=event.target.dataset.add;
     if(!kind)return;
     const l=lesson();
@@ -226,10 +275,7 @@ export function lessonFields(root,editor){
       else object[property]=Number(value)-(property==='answer'?1:0);
     }else if(['first','focus','misconception','check','reflection','rules','hint','context','foundation','reading','reasoning','materialsNote','dependency'].includes(property)&&!value.trim())delete object[property];
     else object[property]=value;
-    if((scope==='group'||scope==='question')&&property==='label'){
-      const picker=root.querySelector('[data-field="'+(scope==='group'?'pickGroup':'pickQuestion')+'"]');
-      if(picker?.selectedOptions[0])picker.selectedOptions[0].textContent=value||'名称未入力';
-    }
+    if(key==='group.label'||key==='question.label'||key==='question.approved')updatePublication(l);
     if(scope==='coach'&&q.coachUnits&&['label','symbols','goal'].includes(property)){
       root.querySelector('[data-field="pickCoach"]').selectedOptions[0].textContent=`${object.label}（${object.symbols}）｜${object.goal}`;
     }

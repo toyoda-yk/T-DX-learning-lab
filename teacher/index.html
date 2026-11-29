@@ -1,11 +1,21 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261129073355538">
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261129093855056">
 <style>
   #lesson-fields details { margin-block: 12px; padding: 12px; border: 2px solid #151515; }
   #lesson-fields details[open] summary { margin-bottom: 10px; }
   #lesson-fields textarea { min-height: 5rem; }
   #lesson-fields label { margin-bottom: 6px; }
   #lesson-fields input:not([type=checkbox]) { display: block; }
+  #lesson-fields fieldset,#lesson-fields .row > label { min-width:0; }
+  #lesson-fields .row > label { max-width:100%; }
+  #lesson-fields .question-publication { margin-block:18px;padding:12px 16px;border:3px solid var(--ink);background:#fff5af;box-shadow:4px 4px var(--ink); }
+  .question-publication legend { background:var(--ink);color:white;padding:4px 8px;font-weight:900; }
+  .question-publication [data-question-publication] { border:2px solid var(--ink);font-weight:900; }
+  .question-publication [data-question-publication="all"] { background:var(--ink);color:white; }
+  .question-publication [data-question-publication="none"] { background:white;color:var(--ink); }
+  .question-publication [data-question-publication]:disabled { opacity:.6;cursor:default; }
+  .question-publication-count { font-weight:900;margin-bottom:4px; }
+  .question-publication progress { display:block;width:min(100%,28rem);height:1rem;accent-color:var(--ink); }
   #list { display: flex; flex-wrap: wrap; gap: 10px; }
   #json-editor { margin-block: 14px; }
   .admin-menu {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin:20px 0}
@@ -135,6 +145,6 @@
 <p>URLだけでも登録できます。フォルダはリポジトリ直下を <code>/</code>、docs内を <code>/docs</code> と入力します。設定はこのブラウザーと教員用バックアップに保存されます。</p>
 <button>公開先を保存</button><p role="status" id="repo-status"></p></form></details>
 <div id="preview-area" data-screen="edit"></div>
-<small class="build-info" data-version="20261129073355538">Ver. 20261129073355538 ｜ 最終ビルド 2026/11/29 16:33:55 JST</small>
+<small class="build-info" data-version="20261129093855056">Ver. 20261129093855056 ｜ 最終ビルド 2026/11/29 18:38:55 JST</small>
 </main>
-<script type="module" src="./start.js?v=20261129073355538"></script></html>
+<script type="module" src="./start.js?v=20261129093855056"></script></html>
