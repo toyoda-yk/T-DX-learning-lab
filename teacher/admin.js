@@ -1,8 +1,10 @@
-import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129111125180';
-import {lessonView} from '../student.js?v=20261129111125180';
-import {lessonFields} from './fields.js?v=20261129111125180';
-import {examCategory,examCategories} from '../core.js?v=20261129111125180';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129111125180';
+import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129124528536';
+import {lessonView} from '../student.js?v=20261129124528536';
+import {lessonFields} from './fields.js?v=20261129124528536';
+import {examCategory,examCategories} from '../core.js?v=20261129124528536';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129124528536';
+import {mountClassroom} from './classroom.js?v=20261129124528536';
+import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261129124528536';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';
@@ -36,6 +38,18 @@ let selected=null, mode='lesson';
 let staged=false, baseline='';
 const editor=by('edit');
 const kit=JSON.parse(by('author-kit').textContent);
+mountClassroom(by('classroom-root'),kit.classroom.sample,released.lessons,{
+  loadPdf:typeof loadClassroomPdf==='function'?loadClassroomPdf:undefined,
+  exportJson:data=>download('授業用教材.json',data)
+});
+for(const [name,file,type] of [
+  ['policy','授業用教材作成方針.md','text/markdown'],
+  ['prompt','授業用教材JSON作成用プロンプト.md','text/markdown'],
+  ['schema','授業用教材JSONスキーマ.json','application/json'],
+  ['sample','授業用教材JSONサンプル.json','application/json']
+]){
+  by('classroom-kit-'+name).onclick=()=>download(file,kit.classroom[name],type);
+}
 function navigate(next){
   document.querySelectorAll('[data-screen]').forEach(el=>{el.hidden=!el.dataset.screen.split(' ').includes(next);});
   by('admin-home').hidden=next==='home';

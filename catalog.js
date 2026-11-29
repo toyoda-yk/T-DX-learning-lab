@@ -1,5 +1,5 @@
-import {safeUrl,examCategory,examCategories} from './core.js?v=20261129111125180';
-import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261129111125180';
+import {safeUrl,examCategory,examCategories} from './core.js?v=20261129124528536';
+import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261129124528536';
 
 const coachFields=['coachId','first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote','dependency'];
 const questionFields=['label','symbols','pages','goal'];
