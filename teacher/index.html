@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261129125828510">
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261129142820873">
 <style>
   #lesson-fields details { margin-block: 12px; padding: 12px; border: 2px solid #151515; }
   #lesson-fields details[open] summary { margin-bottom: 10px; }
@@ -20,8 +20,17 @@
   #json-editor { margin-block: 14px; }
   .admin-menu {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin:20px 0}
   .admin-menu button {display:block;text-align:left;padding:17px;line-height:1.5}
-  .admin-menu button:nth-child(2){background:#bff5ff}.admin-menu button:nth-child(3){background:#ffd2e8}.admin-menu button:nth-child(4){background:white}
   .admin-menu strong,.admin-menu small {display:block}.admin-menu strong{font-size:20px}.admin-menu small{font-size:14px;margin-top:5px}
+  .admin-purpose {border:2px solid var(--ink);padding:clamp(12px,2vw,20px);margin-block:16px;background:white}
+  .admin-purpose h2 {font-size:clamp(1.2rem,3vw,1.7rem)}
+  .admin-menu .admin-number {display:block;font-size:.85rem;letter-spacing:.08em}
+  .admin-top button[data-tone],.admin-top label[data-tone] {background:var(--action,#eee);color:var(--ink)}
+  .admin-top [data-tone="primary"] {--action:#ffe500}
+  .admin-top [data-tone="select"] {--action:#bff5ff}
+  .admin-top [data-tone="edit"] {--action:#ffd2e8}
+  .admin-top [data-tone="save"] {--action:#c9f1c2}
+  .admin-top [data-tone="danger"] {--action:#ffc6bd}
+  .admin-top button[data-tone]:hover:not(:disabled) {box-shadow:1px 1px var(--ink);transform:translate(1px,1px)}
   .author-step {margin:18px 0;padding-bottom:16px;border-bottom:2px solid #ddd}
   .author-step h3 {font-size:20px}.author-step h3 span{background:#151515;color:white;font:bold 15px Arial;padding:4px 8px;margin-right:8px;display:inline-block}
   .admin-top .panel[hidden],.admin-top [data-screen][hidden]{display:none}
@@ -94,18 +103,72 @@
   .classroom-layout:has(.classroom-pdf-wide) {grid-template-columns:minmax(0,1fr)}
   .classroom-pdf-editor {border:2px solid var(--ink);background:var(--classroom-ask);margin-block:12px;padding:10px}
   .classroom-pdf-coordinates input {width:7rem}
-  .classroom-projecting .classroom-controls > :not([data-classroom-tools]),.classroom-projecting + .classroom-kit {display:none}
-  .classroom-projecting .classroom-projection {font-size:clamp(1.2rem,2.25vw,1.65rem);line-height:1.6}
-  .classroom-projecting .classroom-projection h3 {font-size:clamp(1.65rem,3.3vw,2.6rem)}
-  .classroom-projecting .classroom-projection h4,.classroom-projecting .classroom-projection h5 {font-size:1.12em;margin-block:0 .55em}
-  .classroom-projecting .classroom-ask > p {font-size:1.22em;font-weight:800;margin-block:0}
-  .classroom-projecting .classroom-projection pre {font-size:1em;line-height:1.5}
-  .classroom-projecting .classroom-projection small {font-size:.82em}
-  @media (max-width:960px){.classroom-layout[data-layout="split"]{grid-template-columns:minmax(0,1fr)}}
+  .classroom-preparation,.classroom-wizard-step,.classroom-step-body,.classroom-pdf-load,.classroom-pdf-check,
+  .classroom-pdf-source-row,.classroom-pdf-presentation,.classroom-pdf-snippets,.classroom-pdf-snippet {min-inline-size:0;overflow-wrap:anywhere}
+  .classroom-wizard {list-style:none;padding:0;display:grid;gap:10px}
+  .classroom-wizard-step {border:2px solid var(--ink);background:white;padding:12px}
+  .classroom-wizard-step[data-state="active"] {background:#fff9cc;box-shadow:4px 4px var(--ink)}
+  .classroom-wizard-step[data-state="complete"] {border-inline-start:7px solid #39834b}
+  .classroom-step-heading {font-weight:900}
+  .classroom-step-heading button {text-align:start;inline-size:100%;display:flex;gap:.65em;flex-wrap:wrap;align-items:center}
+  .classroom-step-number {background:var(--ink);color:white;padding:.15em .45em;white-space:nowrap}
+  .classroom-step-state {border:1px solid var(--ink);background:white;padding:0 .4em}
+  .classroom-wizard-step[data-state="complete"] .classroom-step-state {background:#c9f1c2}
+  .classroom-preparation-heading {display:flex;flex-wrap:wrap;gap:10px;align-items:start;justify-content:space-between}
+  .classroom-step-summary {overflow-wrap:anywhere}
+  .classroom-file-control {display:block;border:2px solid var(--ink);padding:8px}
+  .classroom-step-body label {display:block;min-inline-size:0}
+  .classroom-step-body input[type=file],.classroom-step-body select {display:block;inline-size:100%;max-inline-size:100%}
+  .classroom-screen input[type=file]::file-selector-button {font:inherit;font-weight:800;background:#bff5ff;border:2px solid var(--ink);padding:.35em .6em;cursor:pointer;max-inline-size:100%;white-space:normal}
+  .classroom-pdf-source-row,.classroom-pdf-adjust {border:2px solid var(--ink);background:white;padding:10px;margin-block:8px}
+  .classroom-pdf-projection-tools {display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-block:8px}
+  .classroom-pdf-projection-tools > * {min-inline-size:0;max-inline-size:100%}
+  .classroom-pdf-projection-tools select {inline-size:100%}
+  .classroom-pdf-snippets {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .classroom-pdf-snippets[data-count="2"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .classroom-pdf-snippet {margin:0;border:2px solid var(--ink);background:white}
+  .classroom-pdf-snippet figcaption {padding:4px 8px;font-size:.82em}
+  .classroom-pdf-snippet canvas {display:block;inline-size:100%;block-size:auto}
+  body:has([data-classroom-projecting]) {overflow:hidden}
+  .admin-top[data-classroom-projecting] > :not(.classroom-screen),.admin-top[data-classroom-projecting] .classroom-screen > h2 {visibility:hidden}
+  .classroom-presentation {
+    position:fixed;inset:0;z-index:100;background:var(--paper);color:var(--ink);
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+    font-size:clamp(1.05rem,1.5vw,1.65rem);line-height:1.5;text-align:start;
+  }
+  .classroom-presentation[hidden],.classroom-preparation[hidden],.classroom-wizard [hidden],
+  .classroom-presentation [hidden],.classroom-pdf-load [hidden],.classroom-pdf-check [hidden] {display:none}
+  .classroom-slide-header,.classroom-slide-footer {padding:clamp(8px,1.3vw,18px) clamp(12px,3vw,48px);background:#fff}
+  .classroom-slide-header {border-bottom:3px solid var(--ink);max-block-size:26dvh;overflow:auto}
+  .classroom-slide-header h2 {font-size:clamp(1.4rem,2.5vw,2.5rem);margin:0;overflow-wrap:anywhere}
+  .classroom-slide-header p {margin:0;overflow-wrap:anywhere}
+  .classroom-slide-header {display:flex;flex-wrap:wrap;gap:.5em 1.2em;align-items:end;justify-content:space-between}
+  .classroom-slide-scroll {overflow:auto;min-block-size:0;overscroll-behavior:contain;padding:clamp(12px,2vw,32px) clamp(12px,3vw,48px)}
+  .classroom-slide-body > * {min-inline-size:0}
+  .classroom-slide-body[data-layout="split"] {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .classroom-slide-body[data-layout="split"]:has(.classroom-pdf-wide) {grid-template-columns:minmax(0,1fr)}
+  .classroom-slide-prompt {margin-block-end:16px}
+  .classroom-slide-prompt p {font-size:clamp(1.5rem,2.8vw,2.8rem);line-height:1.35;font-weight:900;margin:0}
+  .classroom-slide-body .classroom-box {padding:clamp(10px,1.4vw,22px)}
+  .classroom-slide-body h4,.classroom-slide-body h5 {font-size:1.1em;margin-block:0 .45em}
+  .classroom-slide-body pre {font:inherit;line-height:1.5}
+  .classroom-slide-body .classroom-model table {width:100%;table-layout:fixed;overflow-wrap:anywhere}
+  .classroom-slide-body .classroom-model meter {max-inline-size:100%}
+  .classroom-slide-body .classroom-model button[type="reset"] {background:#eee}
+  .classroom-slide-footer {border-top:3px solid var(--ink);display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-block-size:32dvh;overflow:auto}
+  .classroom-slide-footer > * {min-inline-size:0;max-inline-size:100%}
+  .classroom-slide-actions,.classroom-slide-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .classroom-slide-footer [role="status"]:empty {display:none}
+  .classroom-theme-picker {border-top:2px solid var(--ink);background:#fff;padding:5px clamp(12px,3vw,48px);max-block-size:30vh;overflow:auto}
+  .classroom-theme-picker select {max-inline-size:100%}
+  @media (max-width:960px){
+    .classroom-layout[data-layout="split"],.classroom-slide-body[data-layout="split"]{grid-template-columns:minmax(0,1fr)}
+  }
   @media (max-width:480px){
     .classroom-screen {padding:12px}
     .classroom-box,.classroom-model,.classroom-teacher-notes {padding:10px}
     .classroom-pickers label {flex-basis:100%}
+    .classroom-pdf-snippets[data-count="2"] {grid-template-columns:minmax(0,1fr)}
   }
 </style>
 <main class="wrap sub admin-top" hidden>
@@ -116,20 +179,31 @@
 <button type="button" id="admin-home" hidden>← 教員用TOP</button>
 <button type="button" id="resume-edit" hidden>保存前の編集に戻る</button>
 <p id="message" role="status" style="white-space:pre-wrap"></p>
-<nav class="admin-menu" data-screen="home" aria-label="教材管理メニュー">
-<button data-go="wizard"><strong>新しい試験を追加</strong><small>試験情報を指定して作成用ファイルを取得</small></button>
-<button data-go="library"><strong>既存教材を編集</strong><small>登録済みの試験を選んで内容を変更</small></button>
-<button data-go="import"><strong>教材JSONの取り込み</strong><small>完成した教材を確認して追加・更新</small></button>
-<button data-go="publish"><strong>教材の公開・管理</strong><small>公開用JSONの出力とバックアップ</small></button>
-<button data-go="classroom"><strong>授業モード</strong><small>授業用JSONを読み込み、問いかけながら進める</small></button>
+<section class="admin-purpose" data-screen="home">
+<h2>教材を作る・管理する</h2>
+<nav class="admin-menu" aria-label="教材を作る・管理する">
+<button data-go="wizard" data-tone="primary"><span class="admin-number">01</span><strong>新しい教材を作成する</strong><small>試験情報を入力し、生徒用教材の作成キットを取得</small></button>
+<button data-go="import" data-tone="select"><span class="admin-number">02</span><strong>生徒用教材JSONを登録する</strong><small>完成した生徒用教材JSONを端末から選択</small></button>
+<button data-go="library" data-tone="edit"><span class="admin-number">03</span><strong>既存教材を編集する</strong><small>登録済みの生徒用教材を選んで編集</small></button>
+<button data-go="publish" data-tone="save"><span class="admin-number">04</span><strong>生徒用教材を公開・管理する</strong><small>公開用catalog.jsonの書き出しとバックアップ</small></button>
 </nav>
+</section>
+<section class="admin-purpose" data-screen="home">
+<h2>授業をする</h2>
+<nav class="admin-menu" aria-label="授業をする">
+<button data-go="classroom" data-tone="primary"><strong>授業モードを開く</strong><small>授業用教材JSONと問題PDFを端末から読み込む</small></button>
+<button data-go="classroom-kit" data-tone="select"><strong>授業用教材の作成キットを取得する</strong><small>授業用JSONの仕様・プロンプト・独自例を取得</small></button>
+</nav>
+</section>
 <section class="panel classroom-screen" data-screen="classroom" hidden>
 <h2>授業モード</h2>
 <div id="classroom-root"></div>
-<details class="classroom-kit"><summary>授業用教材の作成キット</summary>
+</section>
+<section class="panel classroom-kit" data-screen="classroom-kit" hidden>
+<h2>授業用教材の作成キット</h2>
 <p>既存教材に授業用JSONを追加する場合は同じ教材IDを指定します。生徒用と同時に作る場合は、それぞれの作成キットを使い、別々のJSONを受け取ります。</p>
-<div class="row"><button type="button" id="classroom-kit-policy">作成方針</button><button type="button" id="classroom-kit-prompt">作成用プロンプト</button><button type="button" id="classroom-kit-schema">JSONスキーマ</button><button type="button" id="classroom-kit-sample">独自例のJSON</button></div>
-</details>
+<div class="row"><button type="button" data-tone="save" id="classroom-kit-policy">作成方針</button><button type="button" data-tone="save" id="classroom-kit-prompt">作成用プロンプト</button><button type="button" data-tone="save" id="classroom-kit-schema">JSONスキーマ</button><button type="button" data-tone="save" id="classroom-kit-sample">独自例のJSON</button></div>
+<button data-go="classroom" data-tone="primary">授業モードを開く</button>
 </section>
 <section class="panel" data-screen="wizard" hidden><h2>新しい試験を追加</h2>
 <form id="author-form">
@@ -138,11 +212,11 @@
 <div class="author-step"><h3><span>STEP 2</span>作成する活動を選ぶ</h3><div class="row"><label><input name="activity" type="checkbox" value="AI伴走型やり直し" checked> AI伴走型やり直し</label><label><input name="activity" type="checkbox" value="解説Webアプリ"> 解説Webアプリ</label><label><input name="activity" type="checkbox" value="確認・類題演習" checked> 確認・類題演習</label></div></div>
 <div class="author-step"><h3><span>STEP 3</span>作成用ファイルを取得する</h3><p>プロンプトに上の設定が入ります。3ファイルをそれぞれ保存してください。</p><div class="row"><button type="submit">教材JSON作成用プロンプト.md</button><button type="button" id="kit-schema">教材JSONスキーマ.json</button><button type="button" id="kit-sample">新規教材JSONサンプル.json</button></div></div></form>
 <div class="author-step"><h3><span>STEP 4</span>外部AIで教材を作る</h3><p>ChatGPTなどの新しい会話に、3ファイルと、利用条件を確認した問題用紙・正解解説・小問別分析データを添付します。個人情報は取り除き、「プロンプトに沿って教材単体のJSONを作成してください」と依頼し、完成ファイルを保存してください。</p></div>
-<div class="author-step"><h3><span>STEP 5</span>完成したJSONを読み込む</h3><button data-go="import">教材JSONの取り込みへ</button></div>
+<div class="author-step"><h3><span>STEP 5</span>完成した生徒用JSONを読み込む</h3><button data-go="import">生徒用教材JSONの取り込みへ</button></div>
 <div class="author-step"><h3><span>STEP 6</span>登録内容を確認する</h3><p>取り込み後の詳細編集画面で、学習単位・ヒント・類題を確認します。「生徒用プレビュー」で試し、確認した内容を保存します。</p></div>
 <div class="author-step"><h3><span>STEP 7</span>公開用カタログを書き出す</h3><p>内容・権利・小問の確認後、「教材の公開・管理」から公開用JSONを出力します。</p><div class="row"><button data-go="publish">教材の公開・管理へ</button><a href="#release-title">STEP 8 GitHubに反映する手順を見る</a></div></div></section>
-<section class="panel" data-screen="import" hidden><h2>教材JSONの取り込み</h2><p>教材単体のJSONを選ぶと、新規追加か同じIDの更新かを表示します。保存前に詳細を確認できます。復元には教員用バックアップを選んでください。</p><label>JSONファイルを選択 <input id="file" type="file" accept=".json,application/json"></label></section>
-<section class="panel" data-screen="home library"><h2>登録済み教材</h2><div class="row"><label>タイトル検索 <input id="search"></label><label>年度 <select id="year"></select></label><label>カテゴリ <select id="category"></select></label></div><div id="list"></div><details data-screen="library" hidden><summary>その他の編集操作</summary><div class="row"><button id="new">空の教材を手入力</button><button id="settings">サイト設定</button></div></details></section>
+<section class="panel" data-screen="import" hidden><h2>生徒用教材JSONの取り込み</h2><p>生徒用の教材単体JSONを端末から選びます。保存前に新規登録か同じIDの更新かを確認できます。復元には教員用バックアップを選んでください。</p><label>生徒用教材JSONを選ぶ <input id="file" type="file" accept=".json,application/json"></label></section>
+<section class="panel" data-screen="library" hidden><h2>登録済み教材</h2><div class="row"><label>タイトル検索 <input id="search"></label><label>年度 <select id="year"></select></label><label>カテゴリ <select id="category"></select></label></div><div id="list"></div><details data-screen="library" hidden><summary>その他の編集操作</summary><div class="row"><button id="new">空の教材を手入力</button><button id="settings">サイト設定</button></div></details></section>
 <section class="panel" data-screen="edit" hidden><h2 id="editor-heading">教材・設定の編集</h2><p id="lesson-counts"></p><p>試験の種類と年度を設定し、教材と問題を編集したら「検証して保存」を押してください。公開状態は書き出すカタログに反映されます。</p>
 <div id="lesson-fields"></div>
 <details id="json-editor"><summary>JSONを直接編集</summary><label>編集するJSON<textarea id="edit" rows="16" spellcheck="false"></textarea></label></details>
@@ -212,13 +286,13 @@
 <button type="button" id="reset-release-checks">チェックをクリア</button></fieldset>
 <p><a href="https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub公式：Pagesの公開元</a> ／ <a href="https://docs.github.com/ja/repositories/working-with-files/managing-files/adding-a-file-to-a-repository" target="_blank" rel="noopener noreferrer">ファイルのアップロード</a></p></details></details>
 </section>
-<details class="panel" id="repo-settings" data-screen="home library wizard publish" hidden><summary>教員用設定：GitHubの公開先</summary>
+<details class="panel" id="repo-settings" data-screen="library wizard publish" hidden><summary>教員用設定：GitHubの公開先</summary>
 <form id="repo-form"><label>リポジトリURL<input type="url" id="repo-url" placeholder="https://github.com/所有者/リポジトリ"></label>
 <label>公開元ブランチ<input id="repo-branch" placeholder="Pages設定に表示されるブランチ名"></label>
 <label>公開元フォルダ<input id="repo-folder" placeholder="例：/ または /docs"></label>
 <p>URLだけでも登録できます。フォルダはリポジトリ直下を <code>/</code>、docs内を <code>/docs</code> と入力します。設定はこのブラウザーと教員用バックアップに保存されます。</p>
 <button>公開先を保存</button><p role="status" id="repo-status"></p></form></details>
 <div id="preview-area" data-screen="edit"></div>
-<small class="build-info" data-version="20261129125828510">Ver. 20261129125828510 ｜ 最終ビルド 2026/11/29 21:58:28 JST</small>
+<small class="build-info" data-version="20261129142820873">Ver. 20261129142820873 ｜ 最終ビルド 2026/11/29 23:28:20 JST</small>
 </main>
-<script type="module" src="./start.js?v=20261129125828510"></script></html>
+<script type="module" src="./start.js?v=20261129142820873"></script></html>

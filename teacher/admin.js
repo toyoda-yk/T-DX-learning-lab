@@ -1,10 +1,10 @@
-import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129125828510';
-import {lessonView} from '../student.js?v=20261129125828510';
-import {lessonFields} from './fields.js?v=20261129125828510';
-import {examCategory,examCategories} from '../core.js?v=20261129125828510';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129125828510';
-import {mountClassroom} from './classroom.js?v=20261129125828510';
-import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261129125828510';
+import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129142820873';
+import {lessonView} from '../student.js?v=20261129142820873';
+import {lessonFields} from './fields.js?v=20261129142820873';
+import {examCategory,examCategories} from '../core.js?v=20261129142820873';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129142820873';
+import {mountClassroom} from './classroom.js?v=20261129142820873';
+import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261129142820873';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';
@@ -38,9 +38,17 @@ let selected=null, mode='lesson';
 let staged=false, baseline='';
 const editor=by('edit');
 const kit=JSON.parse(by('author-kit').textContent);
-mountClassroom(by('classroom-root'),kit.classroom.sample,released.lessons,{
+const classroomRoot=by('classroom-root');
+const classroomScreen=classroomRoot.closest('.classroom-screen');
+const classroomAdmin=classroomScreen.parentElement;
+const projectionSiblings=[...classroomAdmin.children].filter(child=>child!==classroomScreen&&!child.inert);
+mountClassroom(classroomRoot,kit.classroom.sample,released.lessons,{
   loadPdf:typeof loadClassroomPdf==='function'?loadClassroomPdf:undefined,
-  exportJson:data=>download('授業用教材.json',data)
+  exportJson:data=>download('授業用教材.json',data),
+  onProjectionChange(active){
+    classroomAdmin.toggleAttribute('data-classroom-projecting',active);
+    for(const child of projectionSiblings)child.inert=active;
+  }
 });
 for(const [name,file,type] of [
   ['policy','授業用教材作成方針.md','text/markdown'],
@@ -164,11 +172,15 @@ by('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;
     const x=JSON.parse(await file.text());
+    if(x?.kind==='classroom-lesson')throw Error('授業用教材JSONです。教員用TOPの「授業モードを開く」からSTEP 1で読み込んでください。');
+    if(x?.importBase&&Array.isArray(x.lessons)&&!x.lessons.some(lesson=>lesson?.approved!==undefined)){
+      throw Error('公開用catalog.jsonです。「生徒用教材を公開・管理する」のSTEP 8で使います。');
+    }
     const backup=x?.version!==undefined;
     const errors=validate(backup?x:{...data,lessons:[x]},{allowLegacyCategories:true});
     if(errors.length)throw Error(errors.join('\n'));
     if(backup&&x.lessons.length&&x.lessons.every(l=>!('published' in l||'approved' in l||'rightsApproved' in l))){
-      throw Error('公開用カタログです。教材単体または教員用バックアップを選んでください。');
+      throw Error('公開用catalog.jsonです。「生徒用教材を公開・管理する」のSTEP 8で使います。');
     }
     if(!mayReplace())return;
     const updating=!backup&&data.lessons.some(l=>l.id===x.id);

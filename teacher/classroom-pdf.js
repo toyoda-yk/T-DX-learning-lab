@@ -40,62 +40,122 @@ export function fitPdfCrop(rectangles,padding=0.025){
   return {x,y,width:right-x,height:bottom-y};
 }
 
-export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRectangles,exportJson}){
-  host.classList.add('classroom-pdf');
+export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRectangles,onChange}){
   host.innerHTML=`
-    <h4>PDF資料</h4>
-    <details class="classroom-pdf-preparation" data-pdf-teacher>
-      <summary>授業準備 · PDFの読み込み・位置編集</summary>
+    <div class="classroom-pdf-loader classroom-pdf-load" data-pdf-load>
+      <div data-pdf-source-rows></div>
+    </div>
+    <div class="classroom-pdf classroom-pdf-check" data-pdf-teacher>
       <div class="classroom-pdf-tools row">
-        <label class="classroom-pdf-long-field">資料 <select data-pdf-source aria-describedby="classroom-pdf-source-name"></select></label>
-        <p id="classroom-pdf-source-name" class="classroom-pdf-selection" data-pdf-source-name></p>
-        <label class="classroom-pdf-long-field">端末のPDFを選ぶ <input type="file" accept="application/pdf,.pdf" data-pdf-file></label>
+        <label class="classroom-pdf-long-field">資料 <select data-pdf-source></select></label>
+        <p class="classroom-pdf-selection" data-pdf-source-name></p>
+        <label class="classroom-pdf-long-field">着目箇所 <select data-pdf-check-reference></select></label>
+        <p class="classroom-pdf-selection" data-pdf-reference-name></p>
         <label data-pdf-page-control hidden>PDFページ <input type="number" min="1" step="1" data-pdf-page></label>
-        <button type="button" data-pdf-action="bind" hidden></button>
-        <button type="button" data-pdf-action="edit" hidden aria-expanded="false">参照位置を編集</button>
-        <button type="button" data-pdf-action="export">授業用JSONを書き出す</button>
+        <button type="button" data-tone="edit" data-pdf-action="bind" hidden></button>
       </div>
+      <p role="status" data-pdf-status></p>
+      <details class="classroom-pdf-adjust" data-pdf-adjust hidden>
+        <summary>ページ表示・マーキングの調整</summary>
+        <div class="classroom-pdf-tools row" data-pdf-display hidden>
+          <label data-pdf-region-control hidden>確認する枠 <select data-pdf-region></select></label>
+          <button type="button" data-tone="secondary" data-pdf-action="whole" aria-pressed="false">ページ全体を表示</button>
+          <button type="button" data-tone="secondary" data-pdf-action="rotate">右に90度回転</button>
+          <label>表示倍率 <select data-pdf-zoom><option value="1">標準</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+          <button type="button" data-tone="edit" data-pdf-action="edit" hidden aria-expanded="false">マーキング位置を編集</button>
+        </div>
+        <section class="classroom-pdf-editor" data-pdf-editor hidden></section>
+      </details>
       <p role="status" data-pdf-message></p>
-      <section class="classroom-pdf-editor" data-pdf-editor hidden></section>
-    </details>
-    <p role="status" data-pdf-status></p>
-    <div class="classroom-pdf-tools row" data-pdf-view hidden>
-      <label class="classroom-pdf-long-field">着目箇所 <select data-pdf-reference aria-describedby="classroom-pdf-reference-name"></select></label>
-      <p id="classroom-pdf-reference-name" class="classroom-pdf-selection" data-pdf-reference-name></p>
-      <div class="classroom-pdf-tools classroom-pdf-display" data-pdf-display hidden>
-      <label data-pdf-region-control hidden>表示する範囲 <select data-pdf-region></select></label>
-      <button type="button" data-pdf-action="whole" aria-pressed="false">ページ全体を表示</button>
-      <button type="button" data-pdf-action="wide" aria-pressed="false">PDFを全幅表示</button>
-      <button type="button" data-pdf-action="rotate">右に90度回転</button>
-      <label>表示倍率 <select data-pdf-zoom><option value="1">標準</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+      <div data-pdf-check-stage>
+        <div class="classroom-pdf-stage" data-pdf-stage hidden>
+          <div class="classroom-pdf-sheet" data-pdf-sheet></div>
+          <div class="classroom-pdf-snippets" data-pdf-snippets hidden></div>
+        </div>
       </div>
     </div>
-    <div class="classroom-pdf-stage" data-pdf-stage hidden>
-      <div class="classroom-pdf-sheet" data-pdf-sheet></div>
+    <div class="classroom-pdf classroom-pdf-presentation" data-pdf-presentation hidden>
+      <div class="classroom-pdf-tools classroom-pdf-projection-tools row" data-pdf-view hidden>
+        <label>着目箇所 <select data-pdf-reference></select></label>
+        <button type="button" data-tone="secondary" data-pdf-action="compare" aria-pressed="true" hidden>1か所に絞る</button>
+      </div>
+      <p role="status" data-pdf-present-status></p>
+      <div data-pdf-present-stage></div>
     </div>`;
 
+  const loading=host.querySelector('[data-pdf-load]');
+  const preparation=host.querySelector('[data-pdf-teacher]');
+  const presentation=host.querySelector('[data-pdf-presentation]');
   const document=host.ownerDocument;
-  const by=selector=>host.querySelector(selector);
-  const status=by('[data-pdf-status]'), message=by('[data-pdf-message]');
-  const sourcePicker=by('[data-pdf-source]'), filePicker=by('[data-pdf-file]');
-  const referencePicker=by('[data-pdf-reference]'), regionPicker=by('[data-pdf-region]');
+  const by=selector=>preparation.querySelector(selector);
+  const present=selector=>presentation.querySelector(selector);
+  const status=by('[data-pdf-status]'), presentStatus=present('[data-pdf-present-status]');
+  const message=by('[data-pdf-message]');
+  const sourcePicker=by('[data-pdf-source]');
+  const checkReference=by('[data-pdf-check-reference]'), referencePicker=present('[data-pdf-reference]');
+  const regionPicker=by('[data-pdf-region]');
   const pagePicker=by('[data-pdf-page]'), editor=by('[data-pdf-editor]');
-  const stage=by('[data-pdf-stage]'), sheet=by('[data-pdf-sheet]');
+  const stage=by('[data-pdf-stage]'), sheet=by('[data-pdf-sheet]'), snippets=by('[data-pdf-snippets]');
+  const checkStage=by('[data-pdf-check-stage]'), presentStage=present('[data-pdf-present-stage]');
   const bindButton=by('[data-pdf-action="bind"]'), editButton=by('[data-pdf-action="edit"]');
-  const wholeButton=by('[data-pdf-action="whole"]');
-  const files=new Map(), fileRequests=new Map();
+  const wholeButton=by('[data-pdf-action="whole"]'), compareButton=present('[data-pdf-action="compare"]');
+  const sourceRows=loading.querySelector('[data-pdf-source-rows]');
+  const files=new Map(), fileRequests=new Map(), fileErrors=new Map(), rows=new Map(), renderTasks=new Set();
   let references=[],choices=[],current,sourceId,page=1;
-  let projecting=false,whole=false,wide=false,rotation=0,zoom=1,regionIndex=-1;
+  let projecting=false,whole=false,compare=true,rotation=0,zoom=1,regionIndex=-1;
   let draft,drag,layer,activeCrop=pdfPageRect;
-  let epoch=0,renderId=0,renderTask;
+  let epoch=0,renderId=0;
 
   const sources=()=>getSources().filter(source=>!source.kind||source.kind==='problem'||source.kind==='original-example');
   const source=()=>sources().find(item=>item.id===sourceId);
-  const file=()=>files.get(sourceId);
+  const file=()=>files.get(sourceId)?.pdf;
   const binding=()=>source()?.pdfBinding;
   const trusted=()=>pdfBindingMatches(binding(),file());
   const matchesCurrentPage=choice=>choice?.location?.documentId===sourceId&&choice?.location?.pdfPage===page;
-  const canShow=()=>Boolean(file()&&page>=1&&page<=file().numPages&&(!projecting||(trusted()&&matchesCurrentPage(current))));
+  const validPage=(loaded,number)=>Boolean(loaded&&number>=1&&number<=loaded.numPages);
+  const canShow=()=>validPage(file(),page);
+
+  function summary(){
+    return sources().map(item=>{
+      const loaded=files.get(item.id);
+      return {id:item.id,label:item.label,name:loaded?.name,pageCount:loaded?.pdf.numPages,
+        matched:pdfBindingMatches(item.pdfBinding,loaded?.pdf),loading:fileRequests.has(item.id),failed:fileErrors.has(item.id)};
+    });
+  }
+
+  function renderSourceRows(){
+    const infos=summary();
+    let index=0;
+    for(const info of infos){
+      let row=rows.get(info.id);
+      if(!row){
+        const element=document.createElement('div');
+        element.className='classroom-pdf-source-row';
+        element.innerHTML=`<label class="classroom-pdf-long-field" data-tone="select"><span></span>
+          <input type="file" accept="application/pdf,.pdf" data-pdf-file></label>
+          <p class="classroom-pdf-selection" data-pdf-file-state role="status"></p>`;
+        const picker=element.querySelector('input');
+        picker.onchange=()=>{
+          const selection=picker.files[0];
+          picker.value='';
+          if(selection)void readPdf(info.id,selection);
+        };
+        row={element,label:element.querySelector('span'),state:element.querySelector('[data-pdf-file-state]')};
+        rows.set(info.id,row);
+      }
+      row.label.textContent=info.label;
+      const parts=[];
+      if(info.name)parts.push(info.name+'（'+info.pageCount+'ページ）');
+      if(info.loading)parts.push('読み込み中');
+      else if(info.failed)parts.push('読み込めませんでした。'+fileErrors.get(info.id));
+      else if(info.name)parts.push(info.matched?'同一版を確認済み':'読み込み済み。STEP 3で版を確認');
+      else parts.push('未読み込み');
+      row.state.textContent=parts.join(' ｜ ');
+      if(sourceRows.children[index]!==row.element)sourceRows.insertBefore(row.element,sourceRows.children[index]||null);
+      index++;
+    }
+    while(sourceRows.children.length>index)sourceRows.lastElementChild.remove();
+  }
 
   function setChoices(){
     choices=references.flatMap(ref=>ref.locations.length
@@ -140,94 +200,159 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     whole=false;
   }
 
+  function knownLocation(choice){
+    const location=choice?.location;
+    if(!location)return false;
+    const item=sources().find(source=>source.id===location.documentId);
+    const loaded=files.get(location.documentId)?.pdf;
+    return validPage(loaded,location.pdfPage)&&pdfBindingMatches(item?.pdfBinding,loaded);
+  }
+
+  function comparedChoices(){
+    if(!knownLocation(current)||!current.location.rects?.length)return [];
+    return [current,...choices.filter(choice=>choice!==current&&choice.location?.rects?.length&&knownLocation(choice))].slice(0,2);
+  }
+
   function syncControls(){
+    const available=sources();
+    renderSourceRows();
     const loaded=file(), matched=trusted(), regions=currentRects();
     const hasPage=canShow();
-    host.hidden=!references.length||!sources().length;
-    by('[data-pdf-teacher]').hidden=projecting;
-    if(projecting)by('[data-pdf-teacher]').open=false;
-    by('[data-pdf-view]').hidden=!loaded&&choices.length<2;
+    loading.hidden=!available.length;
+    preparation.hidden=projecting||!available.length;
+    presentation.hidden=!projecting||!choices.length||!available.length;
+    present('[data-pdf-view]').hidden=choices.length<2;
+    by('[data-pdf-adjust]').hidden=!hasPage;
     by('[data-pdf-display]').hidden=!hasPage;
-    by('[data-pdf-page-control]').hidden=projecting||!loaded;
+    by('[data-pdf-page-control]').hidden=!loaded;
     by('[data-pdf-region-control]').hidden=whole||!matched||regions.length<2||Boolean(draft);
     bindButton.hidden=!loaded||matched;
     bindButton.textContent=binding()?'新しい版として設定':'参照資料の版を確認';
-    editButton.hidden=!loaded||!matched||!hasPage||!current;
+    editButton.hidden=!matched||!hasPage||!current;
     editButton.setAttribute('aria-expanded',String(Boolean(draft)));
-    editButton.textContent=draft?'位置の編集を終了':'参照位置を編集';
+    editButton.textContent=draft?'位置の編集を終了':'マーキング位置を編集';
     wholeButton.disabled=!matched||!hasPage||!regions.length||Boolean(draft);
     wholeButton.setAttribute('aria-pressed',String(whole||!regions.length||Boolean(draft)));
     wholeButton.textContent=whole&&regions.length?'着目箇所を拡大':'ページ全体を表示';
-    const wideButton=by('[data-pdf-action="wide"]');
-    wideButton.disabled=!hasPage&&!wide;
-    wideButton.setAttribute('aria-pressed',String(wide));
-    wideButton.textContent=wide?'通常の幅で表示':'PDFを全幅表示';
-    host.classList.toggle('classroom-pdf-wide',wide);
     by('[data-pdf-action="rotate"]').disabled=!hasPage;
     by('[data-pdf-zoom]').disabled=!hasPage;
     by('[data-pdf-zoom]').value=String(zoom);
-    selectOptions(sourcePicker,sources().map(({id,label})=>[id,label]),sourceId||'');
+    compareButton.hidden=comparedChoices().length<2;
+    compareButton.setAttribute('aria-pressed',String(compare));
+    compareButton.textContent=compare?'1か所に絞る':'2か所を並べる';
+    selectOptions(sourcePicker,available.map(({id,label})=>[id,label]),sourceId||'');
     by('[data-pdf-source-name]').textContent=source()?.label||'';
-    selectOptions(referencePicker,choices.map((choice,index)=>[String(index),referenceLabel(choice)]),String(choices.indexOf(current)));
+    const choiceIndex=String(choices.indexOf(current));
+    selectOptions(checkReference,choices.map((choice,index)=>[String(index),referenceLabel(choice)]),choiceIndex);
+    selectOptions(referencePicker,choices.map((choice,index)=>[String(index),projectionReferenceLabel(choice,index)]),choiceIndex);
     by('[data-pdf-reference-name]').textContent=current?referenceLabel(current):'';
     selectOptions(regionPicker,[['-1','すべての枠'],...regions.map((_,index)=>[String(index),'枠 '+(index+1)])],String(regionIndex));
     pagePicker.max=String(loaded?.numPages||1);
     pagePicker.value=String(page);
-    if(!loaded)status.textContent='PDFを使わず参照メモで進められます。';
+    if(!loaded)status.textContent='PDFは未読み込みです。参照メモで進められます。';
     else if(!matched)status.textContent=binding()
       ?'設定した版と一致しないため、参照枠を保留しています。'
       :'資料の版を確認するまで、参照枠を保留しています。';
     else if(!hasPage)status.textContent='PDFページを確認してください。参照メモは引き続き使えます。';
-    else status.textContent='PDF '+page+' / '+loaded.numPages+' ページ';
+    else status.textContent='同一版を確認済み ｜ PDF '+page+' / '+loaded.numPages+' ページ';
+    presentStatus.textContent=knownLocation(current)?'':'該当するPDFを表示できません。';
+    const target=projecting?presentStage:checkStage;
+    if(stage.parentNode!==target)target.append(stage);
+    sheet.hidden=projecting;
+    snippets.hidden=!projecting;
     renderEditor();
+  }
+
+  function projectionReferenceLabel(choice,index){
+    const {ref,location}=choice;
+    const cue=Array.from(ref.cue).slice(0,44).join('');
+    const prefix=ref.markers?.length?ref.markers.join('・'):'着目 '+(index+1);
+    return [prefix,location?.bookPage&&'冊子 '+location.bookPage,cue].filter(Boolean).join(' ｜ ');
   }
 
   function cancelRendering(){
     renderId++;
-    renderTask?.cancel();
-    renderTask=undefined;
+    for(const task of renderTasks)task.cancel();
+    renderTasks.clear();
     layer=undefined;
     drag=undefined;
     stage.hidden=true;
     sheet.replaceChildren();
+    snippets.replaceChildren();
+  }
+
+  async function drawInto(target,loaded,number,{angle=0,magnification=1,crop=pdfPageRect,count=1}={},request=renderId){
+    const pdfPage=await loaded.document.getPage(number);
+    if(request!==renderId)return;
+    const rotation=(((pdfPage.rotate||0)+angle)%360+360)%360;
+    const unit=pdfPage.getViewport({scale:1,rotation});
+    const {x,y,width,height}=crop;
+    const layoutWidth=(projecting?presentation:preparation).clientWidth||800;
+    const side=Math.max(450,Math.min(layoutWidth,1200))*magnification/count;
+    const scale=Math.min(side*Math.min(globalThis.devicePixelRatio||1,2)/(unit.width*width),
+      2400/(unit.height*height),2400/(unit.width*width),12);
+    const view=pdfPage.getViewport({scale,rotation});
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.ceil(view.width*width));
+    canvas.height=Math.max(1,Math.ceil(view.height*height));
+    canvas.setAttribute('aria-label','問題PDF');
+    canvas.style.width='100%';
+    const task=pdfPage.render({canvas,viewport:view,transform:[1,0,0,1,-view.width*x,-view.height*y]});
+    renderTasks.add(task);
+    try{await task.promise;}finally{renderTasks.delete(task);}
+    if(request!==renderId)return;
+    const overlayLayer=document.createElement('div');
+    overlayLayer.className='classroom-pdf-layer';
+    overlayLayer.setAttribute('aria-hidden','true');
+    target.style.width=magnification*100+'%';
+    target.style.maxWidth=magnification>1?'none':'100%';
+    target.replaceChildren(canvas,overlayLayer);
+    return overlayLayer;
+  }
+
+  async function drawSnippet(choice,count,request){
+    const {ref,location}=choice;
+    const figure=document.createElement('figure');
+    figure.className='classroom-pdf-snippet';
+    const caption=document.createElement('figcaption');
+    caption.textContent=[ref.markers?.join('・'),location.bookPage&&'冊子 '+location.bookPage].filter(Boolean).join(' ｜ ');
+    const target=document.createElement('div');
+    target.className='classroom-pdf-sheet';
+    if(caption.textContent)figure.append(caption);
+    figure.append(target);
+    const rects=location.rects||[],crop=fitPdfCrop(rects);
+    const marks=await drawInto(target,files.get(location.documentId).pdf,location.pdfPage,{crop,count},request);
+    if(!marks)return;
+    rects.forEach((rect,index)=>overlay(marks,crop,rect,ref.markers?.join('・')||String(index+1),'active',ref.tone));
+    return figure;
   }
 
   async function drawPage(){
     cancelRendering();
-    if(!canShow())return;
     const request=renderId;
-    const loaded=file();
-    try{
-      const pdfPage=await loaded.document.getPage(page);
+    if(projecting){
+      if(!knownLocation(current))return;
+      const compared=compare?comparedChoices():[];
+      const selected=compared.length>1?compared:[current];
+      const results=await Promise.allSettled(selected.map(choice=>drawSnippet(choice,selected.length,request)));
       if(request!==renderId)return;
-      const angle=(((pdfPage.rotate||0)+rotation)%360+360)%360;
-      const unit=pdfPage.getViewport({scale:1,rotation:angle});
+      const figures=results.filter(result=>result.status==='fulfilled'&&result.value).map(result=>result.value);
+      snippets.dataset.count=String(figures.length);
+      snippets.replaceChildren(...figures);
+      stage.hidden=!figures.length;
+      if(figures.length!==selected.length)presentStatus.textContent='一部のPDFを表示できません。';
+      return;
+    }
+    if(!canShow())return;
+    try{
       const regions=currentRects();
       const cropRects=regionIndex===-1?regions:[regions[regionIndex]].filter(Boolean);
-      activeCrop=trusted()&&!whole&&!draft?fitPdfCrop(cropRects.map(rect=>rotatePdfRect(rect,rotation))):pdfPageRect;
-      const {x,y,width,height}=activeCrop;
-      const side=Math.max(450,Math.min(host.clientWidth||800,1200))*zoom;
-      const scale=Math.min(side*Math.min(globalThis.devicePixelRatio||1,2)/(unit.width*width),
-        2400/(unit.height*height),2400/(unit.width*width),12);
-      const view=pdfPage.getViewport({scale,rotation:angle});
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.max(1,Math.ceil(view.width*width));
-      canvas.height=Math.max(1,Math.ceil(view.height*height));
-      canvas.setAttribute('aria-label','PDF '+page+' ページ');
-      canvas.style.cssText='display:block;width:100%;height:auto';
-      renderTask=pdfPage.render({canvas,viewport:view,transform:[1,0,0,1,-view.width*x,-view.height*y]});
-      await renderTask.promise;
-      if(request!==renderId)return;
-      renderTask=undefined;
-      layer=document.createElement('div');
-      layer.className='classroom-pdf-layer';
-      layer.style.cssText='position:absolute;inset:0;overflow:hidden';
-      layer.setAttribute('aria-hidden','true');
-      sheet.style.position='relative';
-      sheet.style.width=zoom*100+'%';
-      sheet.style.maxWidth=zoom>1?'none':'100%';
+      const crop=trusted()&&!whole&&!draft?fitPdfCrop(cropRects.map(rect=>rotatePdfRect(rect,rotation))):pdfPageRect;
+      const preparedLayer=await drawInto(sheet,file(),page,{angle:rotation,magnification:zoom,crop},request);
+      if(request!==renderId||!preparedLayer)return;
+      layer=preparedLayer;
+      activeCrop=crop;
       sheet.style.touchAction=draft?'none':'';
-      sheet.replaceChildren(canvas,layer);
       stage.hidden=false;
       drawRects();
     }catch{
@@ -235,8 +360,8 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     }
   }
 
-  function overlay(rect,label,kind,tone){
-    const {x,y,width,height}=activeCrop;
+  function overlay(layer,crop,rect,label,kind,tone){
+    const {x,y,width,height}=crop;
     if(rect.x>=x+width||rect.y>=y+height||rect.x+rect.width<=x||rect.y+rect.height<=y)return;
     const mark=document.createElement('span');
     mark.className='classroom-pdf-rect';
@@ -256,14 +381,15 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     if(!layer)return;
     layer.replaceChildren();
     if(!trusted())return;
+    const mark=(rect,label,kind,tone)=>overlay(layer,activeCrop,rect,label,kind,tone);
     for(const choice of choices.filter(item=>item.location?.documentId===sourceId&&item.location.pdfPage===page)){
       if(draft&&choice.ref===current.ref&&choice.index===draft.index)continue;
       const kind=choice===current?'active':'related';
       (choice.location.rects||[]).forEach((rect,index)=>
-        overlay(rotatePdfRect(rect,rotation),choice.ref.markers?.join('・')||String(index+1),kind,choice.ref.tone));
+        mark(rotatePdfRect(rect,rotation),choice.ref.markers?.join('・')||String(index+1),kind,choice.ref.tone));
     }
-    draft?.rects.forEach((rect,index)=>overlay(rotatePdfRect(rect,rotation),String(index+1),index===draft.selected?'active':'related'));
-    if(drag?.rect)overlay(drag.rect,'新しい枠','active');
+    draft?.rects.forEach((rect,index)=>mark(rotatePdfRect(rect,rotation),String(index+1),index===draft.selected?'active':'related'));
+    if(drag?.rect)mark(drag.rect,'新しい枠','active');
   }
 
   function redraw(){
@@ -284,11 +410,11 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       <p>ページ上をドラッグして枠を追加できます。座標入力では回転前のページの左上を原点とした0〜1の値を使います。</p>
       <label>冊子のページ番号 <input data-pdf-book maxlength="120"></label>
       <div class="row"><label>調整する枠 <select data-pdf-rect></select></label>
-        <button type="button" data-pdf-action="remove">選択した枠を削除</button></div>
+        <button type="button" data-tone="danger" data-pdf-action="remove">選択した枠を削除</button></div>
       <div class="classroom-pdf-coordinates row">${[['x','左'],['y','上'],['width','幅'],['height','高さ']].map(([key,label])=>
         `<label>${label} <input type="number" min="0" max="1" step="any" data-pdf-value="${key}"></label>`).join('')}</div>
-      <div class="row"><button type="button" data-pdf-action="adjust">座標を適用</button>
-        <button type="button" data-pdf-action="save">ページと位置を保存</button></div>`;
+      <div class="row"><button type="button" data-tone="edit" data-pdf-action="adjust">座標を適用</button>
+        <button type="button" data-tone="save" data-pdf-action="save">ページと位置を保存</button></div>`;
     by('[data-pdf-book]').value=draft.bookPage;
     selectOptions(by('[data-pdf-rect]'),draft.rects.map((_,index)=>[String(index),'枠 '+(index+1)]),String(draft.selected));
     by('[data-pdf-action="remove"]').disabled=!draft.rects.length;
@@ -327,6 +453,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     whole=false;
     message.textContent='参照位置を反映しました。授業用JSONに書き出せます。';
     redraw();
+    onChange?.();
   }
 
   function bind(){
@@ -348,6 +475,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     page=Math.min(page,maxPage);
     message.textContent='PDFの版を設定しました。';
     redraw();
+    onChange?.();
   }
 
   function point(event){
@@ -387,7 +515,8 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     selectChoice(choices.find(choice=>choice.location?.documentId===sourceId)||current,true);
     redraw();
   };
-  referencePicker.onchange=()=>{selectChoice(choices[Number(referencePicker.value)]);redraw();};
+  const chooseReference=event=>{selectChoice(choices[Number(event.target.value)]);redraw();};
+  checkReference.onchange=referencePicker.onchange=chooseReference;
   regionPicker.onchange=()=>{regionIndex=Number(regionPicker.value);redraw();};
   by('[data-pdf-zoom]').onchange=event=>{zoom=Number(event.target.value);redraw();};
   pagePicker.onchange=()=>{
@@ -407,27 +536,31 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   };
 
   const disposePdf=pdf=>{if(pdf?.dispose)void Promise.resolve().then(()=>pdf.dispose()).catch(()=>{});};
-  filePicker.onchange=async()=>{
-    const selection=filePicker.files[0],id=sourceId;
-    filePicker.value='';
-    if(!selection||!id)return;
+  async function readPdf(id,selection){
     const request=Symbol(),session=epoch;
     fileRequests.set(id,request);
-    message.textContent='PDFを開いています。';
+    fileErrors.delete(id);
+    renderSourceRows();
+    onChange?.();
     try{
       const pdf=await loadPdf(selection);
       if(session!==epoch||fileRequests.get(id)!==request){disposePdf(pdf);return;}
-      if(id===sourceId)cancelRendering();
-      disposePdf(files.get(id));
-      files.set(id,pdf);
-      message.textContent='PDFを読み込みました。';
-      if(id===sourceId){draft=undefined;redraw();}
+      cancelRendering();
+      disposePdf(files.get(id)?.pdf);
+      files.set(id,{pdf,name:selection.name||'問題PDF'});
+      if(id===sourceId)draft=undefined;
     }catch(error){
-      if(session===epoch&&fileRequests.get(id)===request)fail(error);
+      if(session!==epoch||fileRequests.get(id)!==request)return;
+      fileErrors.set(id,error instanceof Error?error.message:'PDFを読み込めませんでした。');
     }
-  };
+    if(session===epoch&&fileRequests.get(id)===request){
+      fileRequests.delete(id);
+      redraw();
+      onChange?.();
+    }
+  }
 
-  host.onclick=event=>{
+  preparation.onclick=event=>{
     const button=event.target.closest('button[data-pdf-action]');
     if(!button||button.disabled)return;
     message.textContent='';
@@ -439,9 +572,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
           if(draft){draft=undefined;redraw();}else startEdit();
           break;
         case 'whole': whole=!whole;redraw();break;
-        case 'wide': wide=!wide;redraw();break;
         case 'rotate': rotation=(rotation+90)%360;redraw();break;
-        case 'export': if(!projecting)exportJson();break;
         case 'remove':
           if(projecting||!draft)break;
           draft.rects.splice(draft.selected,1);
@@ -454,8 +585,16 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       }
     }catch(error){fail(error);}
   };
+  compareButton.onclick=()=>{compare=!compare;redraw();};
 
   return {
+    place({load,check,view}){
+      if(load&&loading.parentNode!==load)load.append(loading);
+      if(check&&preparation.parentNode!==check)check.append(preparation);
+      const target=view||host;
+      if(presentation.parentNode!==target)target.append(presentation);
+    },
+    summary,
     show(nextReferences,selected,nextProjecting=false){
       const prior=current;
       const unchanged=JSON.stringify(references)===JSON.stringify(nextReferences);
@@ -464,8 +603,9 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       projecting=nextProjecting;
       setChoices();
       const anchorId=selected||(unchanged&&prior?.ref.anchorId);
-      const wanted=choices.find(choice=>choice.ref.anchorId===anchorId&&choice.index===prior?.index&&unchanged)
-        ||choices.find(choice=>choice.ref.anchorId===anchorId)||choices[0];
+      const preferred=choices.filter(choice=>choice.ref.anchorId===anchorId);
+      const wanted=(unchanged&&preferred.find(choice=>choice.index===prior?.index))
+        ||(projecting&&(preferred.find(knownLocation)||choices.find(knownLocation)))||preferred[0]||choices[0];
       if(enteringProjection||!unchanged||wanted?.ref.anchorId!==prior?.ref.anchorId||wanted?.index!==prior?.index)selectChoice(wanted);
       else current=wanted;
       if(projecting)draft=undefined;
@@ -474,19 +614,22 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     reset(){
       epoch++;
       cancelRendering();
-      for(const pdf of files.values())disposePdf(pdf);
+      for(const {pdf} of files.values())disposePdf(pdf);
       files.clear();
       fileRequests.clear();
+      fileErrors.clear();
+      rows.clear();
+      sourceRows.replaceChildren();
       references=[];
       choices=[];
       current=sourceId=draft=undefined;
       page=zoom=1;
       rotation=0;
       regionIndex=-1;
-      projecting=whole=wide=false;
-      host.classList.remove('classroom-pdf-wide');
+      projecting=whole=false;
+      compare=true;
       message.textContent='';
-      host.hidden=true;
+      loading.hidden=preparation.hidden=presentation.hidden=true;
     }
   };
 }
