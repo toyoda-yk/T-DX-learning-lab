@@ -70,7 +70,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       <div data-pdf-check-stage>
         <div class="classroom-pdf-stage" data-pdf-stage hidden>
           <div class="classroom-pdf-sheet" data-pdf-sheet></div>
-          <div class="classroom-pdf-snippets" data-pdf-snippets hidden></div>
+          <div class="classroom-pdf-snippets" data-pdf-snippets data-layout="auto" hidden></div>
         </div>
       </div>
     </div>
@@ -78,6 +78,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       <div class="classroom-pdf-tools classroom-pdf-projection-tools row" data-pdf-view hidden>
         <label>着目箇所 <select data-pdf-reference></select></label>
         <button type="button" data-tone="secondary" data-pdf-action="compare" aria-pressed="true" hidden>1か所に絞る</button>
+        <button type="button" data-tone="secondary" data-pdf-action="stack" aria-pressed="false" hidden>上下に並べる</button>
       </div>
       <p role="status" data-pdf-present-status></p>
       <div data-pdf-present-stage></div>
@@ -99,10 +100,11 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   const checkStage=by('[data-pdf-check-stage]'), presentStage=present('[data-pdf-present-stage]');
   const bindButton=by('[data-pdf-action="bind"]'), editButton=by('[data-pdf-action="edit"]');
   const wholeButton=by('[data-pdf-action="whole"]'), compareButton=present('[data-pdf-action="compare"]');
+  const stackButton=present('[data-pdf-action="stack"]');
   const sourceRows=loading.querySelector('[data-pdf-source-rows]');
   const files=new Map(), fileRequests=new Map(), fileErrors=new Map(), rows=new Map(), renderTasks=new Set();
   let references=[],choices=[],current,sourceId,page=1;
-  let projecting=false,whole=false,compare=true,rotation=0,zoom=1,regionIndex=-1;
+  let projecting=false,whole=false,compare=true,stacked=false,rotation=0,zoom=1,regionIndex=-1;
   let draft,drag,layer,activeCrop=pdfPageRect;
   let epoch=0,renderId=0;
 
@@ -240,6 +242,10 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     compareButton.hidden=comparedChoices().length<2;
     compareButton.setAttribute('aria-pressed',String(compare));
     compareButton.textContent=compare?'1か所に絞る':'2か所を並べる';
+    stackButton.hidden=compareButton.hidden||!compare;
+    stackButton.setAttribute('aria-pressed',String(stacked));
+    stackButton.textContent=stacked?'自動で並べる':'上下に並べる';
+    snippets.dataset.layout=stacked?'stack':'auto';
     selectOptions(sourcePicker,available.map(({id,label})=>[id,label]),sourceId||'');
     by('[data-pdf-source-name]').textContent=source()?.label||'';
     const choiceIndex=String(choices.indexOf(current));
@@ -281,14 +287,14 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     snippets.replaceChildren();
   }
 
-  async function drawInto(target,loaded,number,{angle=0,magnification=1,crop=pdfPageRect,count=1}={},request=renderId){
+  async function drawInto(target,loaded,number,{angle=0,magnification=1,crop=pdfPageRect}={},request=renderId){
     const pdfPage=await loaded.document.getPage(number);
     if(request!==renderId)return;
     const rotation=(((pdfPage.rotate||0)+angle)%360+360)%360;
     const unit=pdfPage.getViewport({scale:1,rotation});
     const {x,y,width,height}=crop;
     const layoutWidth=(projecting?presentation:preparation).clientWidth||800;
-    const side=Math.max(450,Math.min(layoutWidth,1200))*magnification/count;
+    const side=Math.max(450,Math.min(layoutWidth,1200))*magnification;
     const scale=Math.min(side*Math.min(globalThis.devicePixelRatio||1,2)/(unit.width*width),
       2400/(unit.height*height),2400/(unit.width*width),12);
     const view=pdfPage.getViewport({scale,rotation});
@@ -310,20 +316,35 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     return overlayLayer;
   }
 
-  async function drawSnippet(choice,count,request){
+  async function drawSnippet(choice,request){
     const {ref,location}=choice;
     const figure=document.createElement('figure');
     figure.className='classroom-pdf-snippet';
-    const caption=document.createElement('figcaption');
-    caption.textContent=[ref.markers?.join('・'),location.bookPage&&'冊子 '+location.bookPage].filter(Boolean).join(' ｜ ');
     const target=document.createElement('div');
     target.className='classroom-pdf-sheet';
-    if(caption.textContent)figure.append(caption);
     figure.append(target);
+    if(ref.markers?.length||location.bookPage){
+      const caption=document.createElement('figcaption');
+      caption.className='classroom-pdf-caption';
+      for(const [index,marker] of (ref.markers||[]).entries()){
+        const label=document.createElement('strong');
+        label.className='classroom-marker';
+        label.dataset.tone=ref.markerTones?.[index]??ref.tone??0;
+        label.textContent=marker;
+        caption.append(label);
+      }
+      if(location.bookPage){
+        const pageLabel=document.createElement('span');
+        pageLabel.className='classroom-pdf-caption-page';
+        pageLabel.textContent='冊子 '+location.bookPage;
+        caption.append(pageLabel);
+      }
+      figure.append(caption);
+    }
     const rects=location.rects||[],crop=fitPdfCrop(rects);
-    const marks=await drawInto(target,files.get(location.documentId).pdf,location.pdfPage,{crop,count},request);
+    const marks=await drawInto(target,files.get(location.documentId).pdf,location.pdfPage,{crop},request);
     if(!marks)return;
-    rects.forEach((rect,index)=>overlay(marks,crop,rect,ref.markers?.join('・')||String(index+1),'active',ref.tone));
+    rects.forEach(rect=>overlay(marks,crop,rect,'active',ref.tone));
     return figure;
   }
 
@@ -334,7 +355,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       if(!knownLocation(current))return;
       const compared=compare?comparedChoices():[];
       const selected=compared.length>1?compared:[current];
-      const results=await Promise.allSettled(selected.map(choice=>drawSnippet(choice,selected.length,request)));
+      const results=await Promise.allSettled(selected.map(choice=>drawSnippet(choice,request)));
       if(request!==renderId)return;
       const figures=results.filter(result=>result.status==='fulfilled'&&result.value).map(result=>result.value);
       snippets.dataset.count=String(figures.length);
@@ -360,7 +381,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     }
   }
 
-  function overlay(layer,crop,rect,label,kind,tone){
+  function overlay(layer,crop,rect,kind,tone){
     const {x,y,width,height}=crop;
     if(rect.x>=x+width||rect.y>=y+height||rect.x+rect.width<=x||rect.y+rect.height<=y)return;
     const mark=document.createElement('span');
@@ -371,9 +392,6 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     mark.style.top=(rect.y-y)*100/height+'%';
     mark.style.width=rect.width*100/width+'%';
     mark.style.height=rect.height*100/height+'%';
-    const tag=document.createElement('b');
-    tag.textContent=label;
-    mark.append(tag);
     layer.append(mark);
   }
 
@@ -381,15 +399,14 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     if(!layer)return;
     layer.replaceChildren();
     if(!trusted())return;
-    const mark=(rect,label,kind,tone)=>overlay(layer,activeCrop,rect,label,kind,tone);
+    const mark=(rect,kind,tone)=>overlay(layer,activeCrop,rect,kind,tone);
     for(const choice of choices.filter(item=>item.location?.documentId===sourceId&&item.location.pdfPage===page)){
       if(draft&&choice.ref===current.ref&&choice.index===draft.index)continue;
       const kind=choice===current?'active':'related';
-      (choice.location.rects||[]).forEach((rect,index)=>
-        mark(rotatePdfRect(rect,rotation),choice.ref.markers?.join('・')||String(index+1),kind,choice.ref.tone));
+      (choice.location.rects||[]).forEach(rect=>mark(rotatePdfRect(rect,rotation),kind,choice.ref.tone));
     }
-    draft?.rects.forEach((rect,index)=>mark(rotatePdfRect(rect,rotation),String(index+1),index===draft.selected?'active':'related'));
-    if(drag?.rect)mark(drag.rect,'新しい枠','active');
+    draft?.rects.forEach((rect,index)=>mark(rotatePdfRect(rect,rotation),index===draft.selected?'active':'related'));
+    if(drag?.rect)mark(drag.rect,'active');
   }
 
   function redraw(){
@@ -586,6 +603,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     }catch(error){fail(error);}
   };
   compareButton.onclick=()=>{compare=!compare;redraw();};
+  stackButton.onclick=()=>{stacked=!stacked;syncControls();};
 
   return {
     place({load,check,view}){
@@ -628,6 +646,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       regionIndex=-1;
       projecting=whole=false;
       compare=true;
+      stacked=false;
       message.textContent='';
       loading.hidden=preparation.hidden=presentation.hidden=true;
     }

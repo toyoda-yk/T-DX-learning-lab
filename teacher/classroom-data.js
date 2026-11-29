@@ -1,3 +1,5 @@
+import {validateClassroomVisual} from './classroom-visuals.js?v=20261129153026921';
+
 const idPattern = /^[a-z0-9][a-z0-9-]*$/;
 const sourceKinds = ['problem', 'official-explanation', 'original-example', 'analysis'];
 const anchorKinds = ['text', 'figure', 'table', 'choice', 'code'];
@@ -82,15 +84,17 @@ function anchor(value, path) {
   if (value.location && value.locations) invalid(path, '参照位置は location または locations の片方に指定してください');
 }
 
-const condition = (value, path) => record(value, path, {id, marker: text, information: text, use: text, anchorIds: ids});
+const condition = (value, path) => record(value, path, {id, marker: text, information: text, use: text, anchorIds: ids}, {shortLabel: text});
 const knowledge = (value, path) => record(value, path, {concept: text, why: text, conditionIds: ids});
 const citation = (value, path) => record(value, path, {sourceId: id, locator: text}, {locations: array(location)});
 const representation = (value, path) => record(value, path, {kind: choice(representationKinds), title: text, text, conditionIds: ids});
 const teacherNotes = (value, path) => record(value, path, {}, {
   intention: text, anticipated: texts, extraHints: texts, cautions: texts, citations: array(citation)
 });
+const projection = (value, path) => record(value, path, {}, {prompt: text, takeaway: text});
 const step = (value, path) => record(value, path, {id, prompt: text, reasoning: text, anchorIds: ids, conditionIds: ids}, {
-  layout: choice(layouts), model: choice(modelIds), representations: array(representation), teacherNotes
+  layout: choice(layouts), model: choice(modelIds), representations: array(representation), teacherNotes,
+  projection, visuals: array(validateClassroomVisual)
 });
 const prerequisite = (value, path) => record(value, path, {target, carry: text}, {themeId: id});
 const pitfall = (value, path) => record(value, path, {symptom: text, recover: text});
@@ -136,6 +140,9 @@ function validateLinks(theme, sources, path, realLesson) {
     const stepConditions = new Set(step.conditionIds);
     for (const item of step.representations ?? []) {
       requireReferences(item.conditionIds, stepConditions, `${path}.steps.representations.conditionIds`);
+    }
+    for (const visual of step.visuals ?? []) {
+      requireReferences(visual.conditionIds ?? [], stepConditions, `${path}.steps.visuals.conditionIds`);
     }
   }
   const citations = [

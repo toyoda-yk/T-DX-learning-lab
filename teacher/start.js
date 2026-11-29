@@ -1,6 +1,6 @@
-import {guardTeacher} from '../teacher-access.js?v=20261129142820873';
+import {guardTeacher} from '../teacher-access.js?v=20261129153026921';
 
 if(guardTeacher('./','../',document.querySelector('#teacher-logout'))){
-  await import('./admin.js?v=20261129142820873');
+  await import('./admin.js?v=20261129153026921');
   document.querySelector('main').hidden=false;
 }

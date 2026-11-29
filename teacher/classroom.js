@@ -1,7 +1,8 @@
-import {esc} from '../core.js?v=20261129142820873';
-import {parseClassroom} from './classroom-data.js?v=20261129142820873';
-import {classroomModelView,mountClassroomModel} from './classroom-models.js?v=20261129142820873';
-import {mountClassroomPdf} from './classroom-pdf.js?v=20261129142820873';
+import {esc} from '../core.js?v=20261129153026921';
+import {parseClassroom} from './classroom-data.js?v=20261129153026921';
+import {classroomModelView,mountClassroomModel} from './classroom-models.js?v=20261129153026921';
+import {mountClassroomPdf} from './classroom-pdf.js?v=20261129153026921';
+import {renderClassroomVisual} from './classroom-visuals.js?v=20261129153026921';
 
 export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProjectionChange}={}){
   const prepareStep=(number,title,body)=>`
@@ -248,12 +249,6 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
     for(const condition of item.conditions.filter(entry=>current.conditionIds.includes(entry.id))){
       for(const id of condition.anchorIds)linked.add(id);
     }
-    for(const step of item.steps.slice(0,index)){
-      for(const id of step.anchorIds)linked.add(id);
-    }
-    for(const condition of shownConditions(item,index)){
-      for(const id of condition.anchorIds)linked.add(id);
-    }
     return [...linked].map(id=>item.anchors.find(anchor=>anchor.id===id));
   }
 
@@ -266,19 +261,19 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
       const pages=[...new Set(locationsOf(anchor).map(location=>location.bookPage).filter(Boolean))];
       return `<li class="classroom-anchor">
         <strong>${anchorKinds[anchor.kind]} ｜ ${esc(anchor.cue)}</strong>
-        ${pages.length?`<small class="classroom-location">冊子 ${esc(pages.join('・'))}</small>`:''}
-        <p>${esc(anchor.why)}</p></li>`;
+        ${pages.length?`<span class="classroom-location">冊子 ${esc(pages.join('・'))}</span>`:''}</li>`;
     }).join('');
   }
 
   function conditionsMarkup(conditions){
     return conditions.map(condition=>`<li class="classroom-condition">
-      <h5>${marker(condition)} ${esc(condition.information)}</h5><p>${esc(condition.use)}</p></li>`).join('');
+      ${marker(condition)} <strong>${esc(condition.shortLabel||condition.information)}</strong></li>`).join('');
   }
 
-  function pdfReference(item,anchor,cue){
-    const markers=item.conditions.filter(condition=>condition.anchorIds.includes(anchor.id)).map(condition=>condition.marker);
-    return {anchorId:item.id+':'+anchor.id,cue,markers,tone:markers.length?tone(markers[0]):0,locations:locationsOf(anchor)};
+  function pdfReference(item,anchor,cue,conditionIds){
+    const markers=item.conditions.filter(condition=>condition.anchorIds.includes(anchor.id)
+      &&(!conditionIds||conditionIds.includes(condition.id))).map(condition=>condition.marker);
+    return {anchorId:item.id+':'+anchor.id,cue,markers,markerTones:markers.map(tone),tone:markers.length?tone(markers[0]):0,locations:locationsOf(anchor)};
   }
 
   function updatePdf(){
@@ -287,7 +282,7 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
     pdfView.place({...pdfMounts,view});
     const item=theme();
     const references=projecting
-      ?currentAnchors(item).map(anchor=>pdfReference(item,anchor,anchor.cue))
+      ?currentAnchors(item).map(anchor=>pdfReference(item,anchor,anchor.cue,item.steps[session().stage].conditionIds))
       :lesson().themes.flatMap(entry=>entry.anchors.map(anchor=>pdfReference(entry,anchor,entry.title+' ｜ '+anchor.cue)));
     const first=projecting?item.id+':'+item.steps[session().stage].anchorIds[0]:undefined;
     pdfView.show(references,first,projecting);
@@ -301,27 +296,32 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
       const previous=active().sessions.get(id);
       const priorTheme=lesson().themes.find(other=>other.id===id);
       const carried=previous?.started?shownConditions(priorTheme,previous.stage):[];
-      const prior=[...carried.map(condition=>`<li>${marker(condition)} ${esc(condition.information)}</li>`),
+      const prior=[...carried.map(condition=>`<li>${marker(condition)} ${esc(condition.shortLabel||condition.information)}</li>`),
         ...[...(previous?.results.values()||[])].map(result=>`<li>${esc(result)}</li>`)];
       return `<li><b>${esc(targetLabel(prerequisite.target))}</b> ${esc(prerequisite.carry)}
         ${prior.length?`<ul>${prior.join('')}</ul>`:''}</li>`;
     });
     const prior=item.steps.slice(0,session().stage).map(step=>session().results.get(step.id)).filter(Boolean)
       .map(result=>`<li>${esc(result)}</li>`);
-    return fromPrevious.length||prior.length?`<section class="classroom-box classroom-focus">
-      <h4>前の問い・段階から使うこと</h4><ul>${[...fromPrevious,...prior].join('')}</ul></section>`:'';
+    return [...fromPrevious,...prior].join('');
   }
 
   function renderStage(){
     const stepIndex=session().stage;
     const item=theme(),step=item.steps[stepIndex],last=stepIndex===item.steps.length-1;
     const activeTarget=uniqueTargets().find(target=>targetKey(target)===targetId);
-    const conditions=shownConditions(item,stepIndex);
-    const ids=new Set(conditions.map(condition=>condition.id));
-    const knowledge=item.knowledge.filter(entry=>entry.conditionIds.some(id=>ids.has(id)));
+    const conditions=item.conditions.filter(condition=>step.conditionIds.includes(condition.id));
+    const previous=shownConditions(item,stepIndex).filter(condition=>!step.conditionIds.includes(condition.id));
+    const results=earlierResults(item);
+    const references=anchorsMarkup(item);
     const representations=(step.representations||[]).map(view=>`<figure data-representation="${esc(view.kind)}">
       <figcaption>${esc(view.title)} ${markers(item,view.conditionIds)}</figcaption><pre>${esc(view.text)}</pre>
     </figure>`).join('');
+    const visuals=(step.visuals||[]).map(visual=>renderClassroomVisual(visual,
+      (visual.conditionIds||[]).map(id=>{
+        const label=item.conditions.find(condition=>condition.id===id).marker;
+        return {label,tone:tone(label)};
+      }))).join('');
     const next=last?nextTheme():undefined;
     projection.innerHTML=`
       <header class="classroom-slide-header">
@@ -332,34 +332,31 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
       </header>
       <div class="classroom-slide-scroll" data-classroom-slide-scroll>
         <section class="classroom-slide-prompt classroom-box classroom-ask">
-          <h3>発問</h3><p tabindex="-1" data-classroom-prompt>${esc(step.prompt)}</p>
+          <h3>発問</h3><p tabindex="-1" data-classroom-prompt>${esc(step.projection?.prompt||step.prompt)}</p>
         </section>
         <div class="classroom-layout classroom-slide-body" data-layout="${step.layout||'split'}">
           <section class="classroom-references classroom-box classroom-focus">
             <h3>問題の着目箇所</h3>${pdfView?'<div data-classroom-pdf></div>':''}
-            <ul data-classroom-anchors>${anchorsMarkup(item)}</ul>
+            ${references?`<details class="classroom-anchor-notes"${pdfView?'':' open'}><summary>参照メモ</summary>
+              <ul data-classroom-anchors>${references}</ul></details>`:''}
           </section>
           <div class="classroom-main">
             <section class="classroom-box">
-              <h3>取り出した条件と使い方</h3><ul class="classroom-conditions" data-classroom-conditions>${conditionsMarkup(conditions)}</ul>
+              <h3>この段階で使う条件</h3><ul class="classroom-conditions" data-classroom-conditions>${conditionsMarkup(conditions)}</ul>
             </section>
-            ${earlierResults(item)}
-            ${knowledge.length?`<section class="classroom-box classroom-focus">
-              <h3>必要な知識と選ぶ理由</h3><ul>${knowledge.map(entry=>`<li><b>${esc(entry.concept)}</b>
-                ${markers(item,entry.conditionIds)}<br>${esc(entry.why)}</li>`).join('')}</ul>
-            </section>`:''}
             <section class="classroom-box classroom-check">
-              <h3>この段階の考え方 ${markers(item,step.conditionIds)}</h3><p>${esc(step.reasoning)}</p>
-              ${representations}
+              <h3>考え方</h3>
+              ${step.projection?.takeaway?`<p class="classroom-takeaway">${esc(step.projection.takeaway)}</p>`:''}
+              ${visuals}${representations}
               ${step.model?'<div data-classroom-model></div>':''}
+              ${!step.projection?.takeaway&&!visuals&&!representations&&!step.model?`<details><summary>判断の手掛かり</summary><p>${esc(step.reasoning)}</p></details>`:''}
             </section>
+            ${previous.length||results?`<details class="classroom-box classroom-history">
+              <summary>これまでの条件・結果 ${previous.map(marker).join(' ')}</summary>
+              ${previous.length?`<ul class="classroom-conditions">${conditionsMarkup(previous)}</ul>`:''}
+              ${results?`<ul>${results}</ul>`:''}</details>`:''}
           </div>
         </div>
-        ${last?`<section class="classroom-box classroom-check">
-          <h3>つまずいたときの戻り方</h3>
-          <ul>${item.pitfalls.map(pitfall=>`<li><b>${esc(pitfall.symptom)}</b><br>${esc(pitfall.recover)}</li>`).join('')}</ul>
-          <h3>別の問題に使える考え方</h3><p>${esc(item.transfer)}</p>
-        </section>`:''}
         <div data-classroom-answer></div>
       </div>
       <section class="classroom-theme-picker" aria-label="小問・テーマの選択" data-classroom-theme-picker ${choosingTheme?'':'hidden'}>
@@ -432,7 +429,8 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
     if(revealed){
       const item=theme();
       answer.innerHTML=`<section class="classroom-reveal classroom-box" role="status" tabindex="-1"><h3>正解と根拠</h3>
-        <p class="classroom-answer"><strong>${esc(item.reveal.answer)}</strong></p><p>${esc(item.reveal.rationale)}</p></section>`;
+        <p class="classroom-answer"><strong>${esc(item.reveal.answer)}</strong></p><p>${esc(item.reveal.rationale)}</p>
+        <details><summary>別の問題への応用</summary><p>${esc(item.transfer)}</p></details></section>`;
     }else answer.replaceChildren();
   }
 
@@ -448,14 +446,21 @@ export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProj
     const item=theme(),step=item.steps[session().stage],memo=step.teacherNotes;
     const list=(label,entries)=>entries?.length?`<h4>${label}</h4><ul>${entries.map(entry=>`<li>${esc(entry)}</li>`).join('')}</ul>`:'';
     notes.innerHTML=`<h3>教員用メモ</h3>
+      ${step.projection?.prompt?`<p><b>発問の全文</b> ${esc(step.prompt)}</p>`:''}
+      <p><b>この段階の思考過程</b> ${esc(step.reasoning)}</p>
+      ${list('着目箇所と理由',currentAnchors(item).map(anchor=>anchor.cue+' ｜ '+anchor.why))}
+      ${list('条件と使い方',item.conditions.filter(condition=>step.conditionIds.includes(condition.id))
+        .map(condition=>condition.marker+' ｜ '+condition.information+' ｜ '+condition.use))}
+      ${list('必要な知識と選ぶ理由',item.knowledge.filter(entry=>entry.conditionIds.some(id=>step.conditionIds.includes(id)))
+        .map(entry=>entry.concept+' ｜ '+entry.why))}
+      ${list('つまずいたときの戻り方',item.pitfalls.map(pitfall=>pitfall.symptom+' ｜ '+pitfall.recover))}
       ${memo?.intention?`<p><b>発問の意図</b> ${esc(memo.intention)}</p>`:''}
       ${list('想定される反応',memo?.anticipated)}
       ${list('追加のヒント',memo?.extraHints)}
       ${list('授業・投影時の注意',memo?.cautions)}
       ${list('出典・参照位置',memo?.citations?.map(citationText))}
       ${item.reveal.citation?`<p><b>正解の照合位置</b> ${esc(citationText(item.reveal.citation))}</p>`:''}
-      ${list('小問別分析',item.analysisNotes?.map(note=>note.observation+' ｜ '+citationText(note.citation)))}
-      ${!memo&&!item.reveal.citation&&!item.analysisNotes?.length?'<p>この段階の教員用メモはありません。</p>':''}`;
+      ${list('小問別分析',item.analysisNotes?.map(note=>note.observation+' ｜ '+citationText(note.citation)))}`;
   }
 
   function load(key,contents,name){
