@@ -1,21 +1,31 @@
-import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261128140059401';
-import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261128140059401';
-import {experiment} from './experiment.js?v=20261128140059401';
+import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261129022934627';
+import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261129022934627';
+import {experiment} from './experiment.js?v=20261129022934627';
 
-import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261128140059401';
+import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261129022934627';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
   {id:'lab',label:'解説Webアプリ',feature:'lab',art:'try',description:'結果を予想し、操作して、仕組みを確かめる。'},
   {id:'practice',label:'確認・類題演習',feature:'practice',art:'check',description:'別の問題を自力で解き、答えの理由を説明する。'}
 ];
-const activityQuestions=(group,view,lessonId)=>view==='coach'
+export const activityQuestions=(group,view,lessonId)=>view==='coach'
   ? group.questions.flatMap(q=>q.coachUnits||[q])
   : view==='lab'
     ? group.questions.flatMap(q=>selectableLabs(q,lessonId).map(lab=>({...q,lab})))
-    : group.questions;
+    : group.questions.flatMap(q=>{
+      if(!q.exercises?.length)return [q];
+      const units=q.coachUnits||[q];
+      const rows=units.map(unit=>{
+        const items=q.exercises.filter(e=>e.coachId===unit.coachId).sort((a,b)=>a.level-b.level);
+        if(units.length===1&&q.practice)items.unshift(q.practice);
+        return {...unit,items,practice:items[0],parent:q};
+      });
+      if(units.length>1&&q.practice)rows.push({...q,goal:'小問全体の確認',items:[q.practice]});
+      return rows;
+    });
 
-export function lessonView(app,lesson,view,onNavigate){
+export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams(location.search)){
   const current=learningViews.find(item=>item.id===view)
     || learningViews.find(item=>lesson.groups.some(g=>activityQuestions(g,item.id,lesson.id).some(q=>q[item.feature])))
     || learningViews[0];
@@ -23,7 +33,7 @@ export function lessonView(app,lesson,view,onNavigate){
   app.innerHTML=`<section class="sub learning-page"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
   <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
   <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="${artBase}${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
-  <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>${current.id==='practice'?'小問':'学習単位'} <select id="question"></select></label></div><div id="activity"></div></div></section>`;
+  <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>学習単位 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
   });
@@ -42,9 +52,13 @@ export function lessonView(app,lesson,view,onNavigate){
   function changeGroup(){
     const g=groups[group.value];
     const questions=g?activityQuestions(g,id,lesson.id):[];
-    question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）'+(id==='coach'?'｜'+x.goal:id==='lab'?'｜'+(x.lab.title||x.goal):''));
+    question.innerHTML=opts(questions,x=>x.label+'（'+x.symbols+'）'+(id!=='lab'?'｜'+x.goal:id==='lab'?'｜'+(x.lab.title||x.goal):''));
     const ready=questions.findIndex(q=>q[feature]);
     if(ready>=0)question.value=String(ready);
+    if(target.get('group')===g?.label){
+      const index=questions.findIndex(x=>id==='coach'?x.coachId===target.get('unit'):id==='lab'&&x.label===target.get('question')&&x.lab.model===target.get('model'));
+      if(index>=0)question.value=String(index);
+    }
     render();
   }
   function render(){
@@ -62,11 +76,35 @@ export function lessonView(app,lesson,view,onNavigate){
       else if(q.lab?.type==='link' && safeUrl(q.lab.url)) externalLab(body,q);
       else body.textContent='体験教材を準備中です。';
     }
-    if(id==='practice') practice(body,q.practice);
+    if(id==='practice'){
+      const items=q.items||(q.practice?[q.practice]:[]);
+      if(!items.length){body.textContent='類題を準備中です。';return;}
+      const levels=['','基礎確認','類題演習','実践演習'];
+      body.innerHTML='<label>取り組む演習<select data-exercise>'+opts(items,(e)=>e.level?'LEVEL '+e.level+' '+levels[e.level]+' ｜ '+e.prompt:'基本演習 ｜ '+e.prompt)+'</select></label><div data-task></div><nav class="row" aria-label="関連する復習"></nav>';
+      const chooser=body.querySelector('[data-exercise]'),nav=body.querySelector('nav');
+      const display=()=>{
+        const e=items[Number(chooser.value)];
+        practice(body.querySelector('[data-task]'),e);
+        nav.replaceChildren();
+        function link(view,label,extra){
+          const params=new URLSearchParams({lesson:lesson.id,view,group:g.label,...extra});
+          const a=document.createElement('a');a.href='?'+params;a.textContent=label;
+          if(onNavigate)a.onclick=event=>{event.preventDefault();lessonView(app,lesson,view,onNavigate,params);};
+          nav.append(a);
+        }
+        if(q.first&&q.coachId)link('coach','STEP1でこの単位を復習',{unit:q.coachId});
+        const parent=q.parent||q;
+        if(e.labModel&&selectableLabs(parent,lesson.id).some(l=>l.model===e.labModel))link('lab','STEP2で動かして確かめる',{question:parent.label,model:e.labModel});
+      };
+      chooser.onchange=display;display();
+    }
   }
   group.onchange=changeGroup;
   question.onchange=render;
+  const requested=groups.findIndex(g=>g.label===target.get('group'));
+  if(requested>=0)group.value=String(requested);
   changeGroup();
+  target=new URLSearchParams();
 }
 function coach(body,lesson,g,q){
   if(!q.first){body.textContent='伴走教材を準備中です。';return;}
@@ -155,16 +193,44 @@ function hasReason(form,status){
   if(reason.value.trim())return true;
   status.textContent='答えを選んだ理由を一言書いてみよう。';reason.focus();return false;
 }
-function practice(body,p){
+function practicePlot(table){
+  const [header,...rows]=table;
+  function scale(column,start,end){
+    const values=rows.map(row=>Number(row[column]));
+    const min=Math.min(...values),max=Math.max(...values);
+    return value=>max===min?(start+end)/2:start+(Number(value)-min)/(max-min)*(end-start);
+  }
+  const x=scale(1,72,282),y=scale(2,135,34);
+  const points=rows.map(row=>`<g><circle cx="${x(row[1])}" cy="${y(row[2])}" r="5"/><text x="${x(row[1])+7}" y="${y(row[2])-6}">${esc(row[0])}</text></g>`).join('');
+  return `<figure class="practice-plot"><svg viewBox="0 0 340 195" role="img" aria-label="各点は表の1行に対応する散布図"><path d="M50 26V150H315" fill="none" stroke="currentColor"/><text x="12" y="17">${esc(header[2])}</text><text x="170" y="187" text-anchor="middle">${esc(header[1])}</text>${points}
+  <text x="72" y="167" text-anchor="middle">${Math.min(...rows.map(r=>Number(r[1])))}</text><text x="282" y="167" text-anchor="middle">${Math.max(...rows.map(r=>Number(r[1])))}</text>
+  <text x="45" y="138" text-anchor="end">${Math.min(...rows.map(r=>Number(r[2])))}</text><text x="45" y="37" text-anchor="end">${Math.max(...rows.map(r=>Number(r[2])))}</text></svg></figure>`;
+}
+export function practice(body,p){
   if(!p){body.textContent='類題を準備中です。';return;}
-  body.innerHTML='<form>'+studyPanel('自分の力で解いてみよう','ask',exerciseInputs(p)+'<button>判定する</button>')+'</form><p class="feedback" role="status"></p><div class="reflection" hidden>'+studyPanel('つまずきを振り返る','check','<label>どこで迷ったか。次の問題では何を確かめるか。<textarea rows="2"></textarea></label>')+'</div>';
+  const table=p.table?'<div class="lab-table"><table>'+p.table.map((row,i)=>'<tr>'+row.map(cell=>i?'<td>'+esc(cell)+'</td>':'<th scope="col">'+esc(cell)+'</th>').join('')+'</tr>').join('')+'</table></div>':'';
+  const code=p.code?'<ol class="practice-code" aria-label="プログラム">'+p.code.split('\n').map(line=>'<li><code>'+esc(line)+'</code></li>').join('')+'</ol>':'';
+  let misses=0,previousAttempt=null;
+  body.innerHTML='<form class="practice-task">'+studyPanel('自分の力で解いてみよう','check','<p class="practice-question">'+esc(p.prompt)+'</p>'+table+(p.plot?practicePlot(p.table):'')+code+exerciseInputs({...p,prompt:'解答を選ぶ'})+'<button>解答を確認する</button>')+'</form><p class="feedback" role="status"></p><div class="practice-review"></div><div class="reflection" hidden>'+studyPanel('つまずきを振り返る','check','<label>どこで迷ったか。次の問題では何を確かめるか。<textarea rows="2"></textarea></label>')+'</div>';
   const form=body.querySelector('form'), feedback=body.querySelector('.feedback'), reflection=body.querySelector('.reflection');
-  form.oninput=()=>{feedback.textContent='';reflection.hidden=true;};
+  form.oninput=()=>{feedback.textContent='';reflection.hidden=true;body.querySelector('.practice-review').replaceChildren();};
   form.onsubmit=e=>{
     e.preventDefault();
     if(!hasReason(form,feedback))return;
-    const answer=Number(new FormData(form).get('answer'));
-    feedback.textContent=answer===p.answer?'正解。 '+p.explanation:'選んだ答えをもう一度確かめよう。'+(p.hint?' '+p.hint:' 条件を一つずつ読み、途中をメモしてみよう。');
-    reflection.hidden=answer!==p.answer;
+    const selected=form.querySelector('input[name=answer]:checked');
+    if(!selected){feedback.textContent='解答を選んでください。';return;}
+    const answer=Number(selected.value);
+    const correct=answer===p.answer;
+    const review=body.querySelector('.practice-review');
+    if(!correct){
+      const attempt=JSON.stringify([answer,form.querySelector('textarea').value.trim()]);
+      if(attempt===previousAttempt){feedback.textContent='ヒントを読み、選択肢か理由を見直して再挑戦しよう。 '+(p.hint||'');return;}
+      previousAttempt=attempt;misses++;
+    }
+    feedback.textContent=correct?'正解。書いた理由と解答根拠を比べよう。':'再挑戦しよう。ヒント：'+(p.hint||'条件を一つずつ読み、途中をメモしてみよう。');
+    const detail='<p>正解：'+esc(p.options[p.answer])+'</p><p>'+esc(p.explanation)+'</p>';
+    review.innerHTML=correct?studyPanel('解答根拠','paper',detail):misses>=2?'<details><summary>詳しい解説を確認する</summary>'+detail+'</details>':'';
+    reflection.hidden=!correct;
+    if(!correct&&misses>=2)review.querySelector('details').ontoggle=event=>{reflection.hidden=!event.target.open;};
   };
 }

@@ -179,3 +179,7 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
 .sim-files .sim-changed {border-style:double;border-width:4px;background:#fff090;padding:6px}
 
 .build-info{display:block;padding:6px 16px;text-align:center;font-size:12px;line-height:1.6;color:#625f5a}.bar .build-info{color:#dadada}
+
+.practice-task{margin-block:1rem}.practice-task fieldset,.practice-task .lab-table,.practice-code{background:white}.practice-question{font-size:1.15rem;font-weight:800}.practice-code{padding:1rem 1rem 1rem 3.5rem;overflow:auto;border:2px solid currentColor}.practice-code li{padding-left:.6rem;white-space:pre;font-family:monospace}.practice-task~.feedback:not(:empty){padding:.75rem 1rem;background:#e2f8ff;border-inline-start:5px solid #222}.learning-page select[data-exercise]{display:block;width:100%;min-width:0}.practice-review details{margin-block:1rem}
+
+.practice-plot{margin:1rem 0;background:#fff;border:2px solid;color:#211e24}.practice-plot svg{width:100%;max-width:32rem;display:block;margin:auto}.practice-plot circle{fill:#bf2368;stroke:currentColor}.practice-plot text{font:12px sans-serif;fill:currentColor}

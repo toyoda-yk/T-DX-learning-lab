@@ -1,5 +1,5 @@
-import {safeUrl,examCategory,examCategories} from './core.js?v=20261128140059401';
-import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261128140059401';
+import {safeUrl,examCategory,examCategories} from './core.js?v=20261129022934627';
+import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261129022934627';
 
 const coachFields=['coachId','first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote','dependency'];
 const questionFields=['label','symbols','pages','goal'];
@@ -108,6 +108,23 @@ export function validate(data,{allowLegacyCategories=false}={}){
           check(Array.isArray(q.labUnits)&&q.labUnits.length>0,qp+'.labUnits');
           if(Array.isArray(q.labUnits))q.labUnits.forEach((lab,i)=>validateLab(lab,qp+'.labUnits['+i+']'));
         }
+        if(q.exercises!==undefined){
+          const ids=new Set();
+          const units=Array.isArray(q.coachUnits)?q.coachUnits:[q];
+          check(Array.isArray(q.exercises),qp+'.exercises');
+          if(Array.isArray(q.exercises))q.exercises.forEach((e,i)=>{
+            const path=qp+'.exercises['+i+']';
+            practice(e,path);
+            if(!e||typeof e!=='object')return;
+            strings(e,['id','coachId','hint'],path);
+            check(!ids.has(e.id),path+'.id（重複）');ids.add(e.id);
+            check(units.some(u=>u?.coachId===e.coachId),path+'.coachId（該当する学習単位がありません）');
+            check([1,2,3].includes(e.level),path+'.level');
+            for(const k of ['code','labModel'])if(e[k]!==undefined)check(string(e[k]),path+'.'+k);
+            if(e.plot!==undefined)check(typeof e.plot==='boolean'&&(!e.plot||(Array.isArray(e.table)&&e.table.length>=2&&e.table.every(row=>Array.isArray(row)&&row.length===3)&&e.table.slice(1).every(row=>row.slice(1).every(v=>typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v)))))),path+'.plot（点名・数値・数値の表が必要）');
+            if(e.table!==undefined)check(Array.isArray(e.table)&&e.table.length>=2&&e.table.every(row=>Array.isArray(row)&&row.length>0&&row.length===e.table[0]?.length&&row.every(string)),path+'.table');
+          });
+        }
         if(q.practice)practice(q.practice,qp+'.practice');
       });
     });
@@ -145,10 +162,32 @@ export function publicCatalog(data){
       if(q.approved!==true)return base;
       if(q.coachUnits)base.coachUnits=q.coachUnits.map(coachUnitFromQuestion);
       else Object.assign(base,pick(q,coachFields));
+      if(q.exercises)base.exercises=q.exercises.map(e=>({...publicExercise(e),...pick(e,['id','level','coachId','table','plot','code','labModel'])}));
       if(q.practice)base.practice=publicExercise(q.practice);
       if(q.lab)base.lab=publicLab(q.lab);
       if(q.labUnits)base.labUnits=q.labUnits.map(publicLab);
       return base;
     })}))
   }))};
+}
+
+export function syncExercises(lesson,release){
+  const result=structuredClone(lesson);
+  const sources=release.groups.flatMap(g=>g.questions.flatMap(q=>q.exercises||[]));
+  let added=0;
+  for(const group of result.groups)for(const q of group.questions){
+    const ids=new Set((q.coachUnits||[q]).map(u=>u.coachId));
+    for(const e of sources){
+      if(ids.has(e.coachId)&&!q.exercises?.some(item=>item.id===e.id)){
+        (q.exercises||=[]).push(structuredClone(e));added++;
+      }
+    }
+  }
+  return {result,added};
+}
+
+export function missingExercises(previous,current){
+  const keys=c=>c.lessons.flatMap(l=>l.groups.flatMap(g=>g.questions.flatMap(q=>(q.exercises||[]).map(e=>JSON.stringify([l.id,e.coachId,e.id])))));
+  const next=new Set(keys(current));
+  return keys(previous).filter(k=>!next.has(k)).map(k=>'類題 '+JSON.parse(k).join(' / '));
 }

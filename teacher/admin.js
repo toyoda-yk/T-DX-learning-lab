@@ -1,8 +1,8 @@
-import {validate,publicCatalog} from '../catalog.js?v=20261128140059401';
-import {lessonView} from '../student.js?v=20261128140059401';
-import {lessonFields} from './fields.js?v=20261128140059401';
-import {examCategory,examCategories} from '../core.js?v=20261128140059401';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261128140059401';
+import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261129022934627';
+import {lessonView} from '../student.js?v=20261129022934627';
+import {lessonFields} from './fields.js?v=20261129022934627';
+import {examCategory,examCategories} from '../core.js?v=20261129022934627';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261129022934627';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
 const backupKey=key+':previous';
@@ -69,12 +69,13 @@ function lessonCounts(l){
   const qs=l?.groups?.flatMap(g=>g.questions)||[];
   const units=qs.flatMap(q=>q.coachUnits||[q]).filter(u=>u.first).length;
   const labs=qs.reduce((sum,q)=>sum+(q.labUnits?.length||0)+Number(Boolean(q.lab)),0);
-  by('lesson-counts').textContent=l?'登録内容：大問 '+l.groups.length+' ／ 小問 '+qs.length+' ／ 伴走 '+units+' ／ Webアプリ登録 '+labs+' ／ 類題 '+qs.filter(q=>q.practice).length:'';
+  by('lesson-counts').textContent=l?'登録内容：大問 '+l.groups.length+' ／ 小問 '+qs.length+' ／ 伴走 '+units+' ／ Webアプリ登録 '+labs+' ／ 類題 '+qs.reduce((n,q)=>n+(q.exercises?.length||0)+Number(Boolean(q.practice)),0):'';
 }
 function releaseSummary(){
   const l=data.lessons.find(item=>item.id===by('manage-lesson').value);
   const included=l?.approved&&l.rightsApproved&&l.published&&examCategories.includes(examCategory(l.category));
   by('release-summary').textContent=!l?'登録済み教材はありません。':included?'この教材は書き出し対象です。活動の公開を指定した小問は '+l.groups.flatMap(g=>g.questions).filter(q=>q.approved).length+' 件です。':'この教材は現在の書き出し対象外です。内容確認・権利確認・公開指定・カテゴリを確認してください。';
+  by('merge-exercises').disabled=!released.lessons.some(x=>x.id===l?.id);
   by('restore-release').disabled=!released.lessons.some(x=>x.id===l?.id);
 }
 by('manage-lesson').onchange=releaseSummary;
@@ -185,6 +186,14 @@ by('delete').onclick=()=>attempt(()=>{
   if(confirm('選択した教材をこのブラウザーの一覧から削除しますか？')){persist({...data,lessons:data.lessons.filter(l=>l.id!==selected)});selected=null;editor.value='';baseline='';staged=false;renderFields(false);navigate('library');}
 });
 by('backup').onclick=()=>download('teacher-backup.json',data);
+by('merge-exercises').onclick=()=>attempt(()=>{
+  const id=by('manage-lesson').value;
+  const {result,added}=syncExercises(data.lessons.find(l=>l.id===id),released.lessons.find(l=>l.id===id));
+  if(!added){message('追加できる未登録の類題はありません。');return;}
+  if(!mayReplace()||!confirm(added+'問の類題を追加しますか？ 変更前の状態をバックアップします。'))return;
+  persist({...data,lessons:data.lessons.map(l=>l.id===id?result:l)});
+  selected=null;baseline='';editor.value='';staged=false;message(added+'問の類題を追加しました。');
+});
 by('restore-release').onclick=()=>attempt(()=>{
   const published=released.lessons.find(lesson=>lesson.id===by('manage-lesson').value);
   if(!published)throw Error('公開版にある教材を一覧で選んでください。');
@@ -201,8 +210,8 @@ by('previous-backup').onclick=()=>attempt(()=>{
 });
 by('export').onclick=()=>attempt(()=>{
   const candidate=publicCatalog(data);
-  const loss=catalogLoss(catalogInventory(released),catalogInventory(candidate));
-  if(loss.length&&!confirm('現在の公開版から教材・伴走が減ります。意図した変更として確認用JSONを書き出しますか？\n'+loss.join('\n')))return;
+  const loss=[...catalogLoss(catalogInventory(released),catalogInventory(candidate)),...missingExercises(released,candidate)];
+  if(loss.length&&!confirm('現在の公開版から教材・伴走・類題が減ります。意図した変更として確認用JSONを書き出しますか？\n'+loss.join('\n')))return;
   download('catalog.json',candidate);
 });
 by('preview').onclick=()=>attempt(()=>{

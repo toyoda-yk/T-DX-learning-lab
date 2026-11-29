@@ -1,5 +1,5 @@
-import {esc,examCategories,examCategory} from '../core.js?v=20261128140059401';
-import {coachUnitFromQuestion} from '../catalog.js?v=20261128140059401';
+import {esc,examCategories,examCategory} from '../core.js?v=20261129022934627';
+import {coachUnitFromQuestion} from '../catalog.js?v=20261129022934627';
 
 const field=(key,label,value='',type='text')=>`<label>${label}
   ${type==='textarea'? `<textarea rows="3" data-field="${key}">${esc(value)}</textarea>`
@@ -79,7 +79,7 @@ export function lessonFields(root,editor){
       <button type="button" data-add="coach">学習単位を追加</button>
       ${split?'<button type="button" data-add="remove-coach">この学習単位を削除</button>':''}
       </div>
-      <p>学習単位を初めて追加すると、登録済みの伴走を先頭の単位に引き継ぎます。体験教材と類題は小問に登録します。</p>
+      <p>学習単位を初めて追加すると、登録済みの伴走を先頭の単位に引き継ぎます。類題ごとに対応する学習単位を選べます。</p>
       ${split?`<div class="row">${field('coach.label','枝問・学習単位名',coach.label)}
       ${field('coach.symbols','学習単位の解答記号',coach.symbols)}
       ${field('coach.pages','学習単位の参照ページ',coach.pages)}</div>
@@ -93,7 +93,22 @@ export function lessonFields(root,editor){
       ${q.lab?.type==='prediction'?'<p>表と予想ステップの詳細は「JSONを直接編集」で編集できます。</p>':''}
       ${q.lab?.type==='link'?field('lab.url','予想してから操作できるWebアプリのHTTPS URL',q.lab.url,'url'):''}
       </details><details><summary>確認・類題演習</summary>
-      ${check('practice','類題を登録する',q.practice)}
+      <button type="button" data-add="exercise">学習単位に類題を追加</button>
+      ${(q.exercises||[]).map((e,i)=>{
+        const k='exercise.'+i+'.';
+        return '<details><summary>'+esc('LEVEL '+e.level+' ｜ '+(e.prompt||'新しい類題'))+'</summary>'+
+          select(k+'coachId','対応する学習単位',(q.coachUnits||[q]).map(u=>[u.coachId,u.label+' ｜ '+u.goal]),e.coachId)+
+          select(k+'level','難易度',[[1,'基礎確認'],[2,'類題演習'],[3,'実践演習']],e.level)+
+          field(k+'prompt','問題文',e.prompt,'textarea')+field(k+'options','選択肢（1行に1つ）',e.options.join('\n'),'textarea')+
+          field(k+'answer','正しい番号（先頭は1）',Number.isInteger(e.answer)?e.answer+1:'','number')+
+          field(k+'hint','再挑戦のヒント',e.hint,'textarea')+field(k+'explanation','解答根拠',e.explanation,'textarea')+
+          field(k+'table','表（先頭行は見出し、各行のセルはタブで区切る）',e.table?.map(row=>row.join('\t')).join('\n'),'textarea')+
+          check(k+'plot','この3列表を散布図にも表示（点名・数値・数値）',e.plot)+
+          field(k+'code','プログラム（改行・字下げを保持）',e.code,'textarea')+
+          field(k+'labModel','関連する実験のモデル名（任意）',e.labModel)+
+          '<button type="button" data-add="remove-exercise" data-index="'+i+'">この類題を削除</button></details>';
+      }).join('')}
+      ${check('practice','従来形式の小問全体の類題',q.practice)}
       ${q.practice?`${field('practice.prompt','問題文',practice.prompt,'textarea')}
       ${field('practice.options','選択肢（1行に1つ）',practice.options?.join('\n'),'textarea')}
       ${field('practice.answer','正しい選択肢の番号（先頭は1）',Number.isInteger(practice.answer)?practice.answer+1:'','number')}
@@ -114,11 +129,29 @@ export function lessonFields(root,editor){
     const kind=event.target.dataset.add;
     if(!kind)return;
     const l=lesson();
+    if(kind==='exercise'||kind==='remove-exercise'){
+      const q=question(l);
+      if(kind==='exercise'){
+        const u=q.coachUnits?.[0]||q;
+        u.coachId||=crypto.randomUUID();
+        (q.exercises||=[]).push({id:crypto.randomUUID(),coachId:u.coachId,level:2,prompt:'',options:[],hint:'',explanation:''});
+      }else{
+        if(!confirm('この類題を削除しますか？'))return;
+        q.exercises.splice(Number(event.target.dataset.index),1);
+        if(!q.exercises.length)delete q.exercises;
+      }
+      write(l);refresh('確認・類題演習');
+      if(kind==='exercise'){
+        const input=root.querySelector('[data-field="exercise.'+(q.exercises.length-1)+'.prompt"]');
+        input.closest('details').open=true;input.focus();
+      }
+      return;
+    }
     if(kind==='coach'||kind==='remove-coach'){
       const q=question(l);
       if(kind==='coach'){
         if(!q.coachUnits){
-          q.coachUnits=q.first?.trim()?[coachUnitFromQuestion(q)]:[];
+          q.coachUnits=q.first?.trim()||q.exercises?.length?[coachUnitFromQuestion(q)]:[];
         }
         q.coachUnits.push({coachId:crypto.randomUUID(),label:q.label,symbols:'',pages:q.pages,goal:'',first:''});
         coachIndex=q.coachUnits.length-1;
@@ -161,6 +194,17 @@ export function lessonFields(root,editor){
       refresh(key==='pickCoach'?'AI伴走型やり直し':'');
       root.querySelector('[data-field="'+key+'"]').focus();
       return;
+    }
+    if(key.startsWith('exercise.')){
+      const [,i,k]=key.split('.'),e=q.exercises[i];
+      if(k==='options')e.options=value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      else if(k==='plot'){if(input.checked)e.plot=true;else delete e.plot;}
+      else if(k==='level')e.level=Number(value);
+      else if(k==='answer'){if(value==='')delete e.answer;else e.answer=Number(value)-1;}
+      else if(k==='table'){if(value.trim())e.table=value.split(/\r?\n/).map(row=>row.split('\t'));else delete e.table;}
+      else if((k==='labModel'||k==='code')&&!value.trim())delete e[k];
+      else e[k]=value;
+      write(l);return;
     }
     if(key==='lab'||key==='practice'){
       const enabled=key==='lab'?value:input.checked;
