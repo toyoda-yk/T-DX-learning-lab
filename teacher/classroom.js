@@ -1,8 +1,8 @@
-import {esc} from '../core.js?v=20261129153026921';
-import {parseClassroom} from './classroom-data.js?v=20261129153026921';
-import {classroomModelView,mountClassroomModel} from './classroom-models.js?v=20261129153026921';
-import {mountClassroomPdf} from './classroom-pdf.js?v=20261129153026921';
-import {renderClassroomVisual} from './classroom-visuals.js?v=20261129153026921';
+import {esc} from '../core.js?v=20261130035605497';
+import {parseClassroom} from './classroom-data.js?v=20261130035605497';
+import {classroomModelView,mountClassroomModel} from './classroom-models.js?v=20261130035605497';
+import {mountClassroomPdf} from './classroom-pdf.js?v=20261130035605497';
+import {renderClassroomVisual} from './classroom-visuals.js?v=20261130035605497';
 
 export function mountClassroom(root,sample,lessons=[],{loadPdf,exportJson,onProjectionChange}={}){
   const prepareStep=(number,title,body)=>`

@@ -1,6 +1,6 @@
-import {lessonView} from './student.js?v=20261129153026921';
-import {esc,examCategory,examCategories} from './core.js?v=20261129153026921';
-import {bindTeacherLogin} from './teacher-access.js?v=20261129153026921';
+import {lessonView} from './student.js?v=20261130035605497';
+import {esc,examCategory,examCategories} from './core.js?v=20261130035605497';
+import {bindTeacherLogin} from './teacher-access.js?v=20261130035605497';
 const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
 if(new URLSearchParams(location.search).has('lesson'))teacherEntry.hidden=true;

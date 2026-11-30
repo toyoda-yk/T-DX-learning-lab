@@ -1,6 +1,6 @@
-import {esc,safeUrl} from './core.js?v=20261129153026921';
-import {studyPanel,hintSteps} from './learning-ui.js?v=20261129153026921';
-import {mountTrace} from './trace-lab.js?v=20261129153026921';
+import {esc,safeUrl} from './core.js?v=20261130035605497';
+import {studyPanel,hintSteps} from './learning-ui.js?v=20261130035605497';
+import {mountTrace} from './trace-lab.js?v=20261130035605497';
 
 const workbenches={
   transaction:[transactionBench,'仕分け票から台帳を書き換えるまで、一工程ずつ進めてください。停止位置を変えると、どの記録が残りますか。','作業箱と保管箱を見比べよう。','最後に完了した工程と、次に失敗した工程を区別しよう。'],

@@ -55,6 +55,11 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
         <button type="button" data-tone="edit" data-pdf-action="bind" hidden></button>
       </div>
       <p role="status" data-pdf-status></p>
+      <p role="status" data-pdf-render-status></p>
+      <div data-pdf-render-error hidden>
+        <button type="button" data-tone="secondary" data-pdf-retry>PDF描画を再試行する</button>
+        <details><summary>描画エラーの詳細</summary><p data-pdf-render-details></p></details>
+      </div>
       <details class="classroom-pdf-adjust" data-pdf-adjust hidden>
         <summary>ページ表示・マーキングの調整</summary>
         <div class="classroom-pdf-tools row" data-pdf-display hidden>
@@ -81,6 +86,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
         <button type="button" data-tone="secondary" data-pdf-action="stack" aria-pressed="false" hidden>上下に並べる</button>
       </div>
       <p role="status" data-pdf-present-status></p>
+      <button type="button" data-tone="secondary" data-pdf-retry hidden>PDF描画を再試行する</button>
       <div data-pdf-present-stage></div>
     </div>`;
 
@@ -91,6 +97,9 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   const by=selector=>preparation.querySelector(selector);
   const present=selector=>presentation.querySelector(selector);
   const status=by('[data-pdf-status]'), presentStatus=present('[data-pdf-present-status]');
+  const renderStatus=by('[data-pdf-render-status]'), renderError=by('[data-pdf-render-error]');
+  const renderDetails=by('[data-pdf-render-details]');
+  const retryButton=by('[data-pdf-retry]'), presentRetry=present('[data-pdf-retry]');
   const message=by('[data-pdf-message]');
   const sourcePicker=by('[data-pdf-source]');
   const checkReference=by('[data-pdf-check-reference]'), referencePicker=present('[data-pdf-reference]');
@@ -107,6 +116,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   let projecting=false,whole=false,compare=true,stacked=false,rotation=0,zoom=1,regionIndex=-1;
   let draft,drag,layer,activeCrop=pdfPageRect;
   let epoch=0,renderId=0;
+  let renderBarrier=Promise.resolve(), failures=[],retrying=false;
 
   const sources=()=>getSources().filter(source=>!source.kind||source.kind==='problem'||source.kind==='original-example');
   const source=()=>sources().find(item=>item.id===sourceId);
@@ -261,7 +271,6 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       :'資料の版を確認するまで、参照枠を保留しています。';
     else if(!hasPage)status.textContent='PDFページを確認してください。参照メモは引き続き使えます。';
     else status.textContent='同一版を確認済み ｜ PDF '+page+' / '+loaded.numPages+' ページ';
-    presentStatus.textContent=knownLocation(current)?'':'該当するPDFを表示できません。';
     const target=projecting?presentStage:checkStage;
     if(stage.parentNode!==target)target.append(stage);
     sheet.hidden=projecting;
@@ -278,7 +287,16 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
 
   function cancelRendering(){
     renderId++;
-    for(const task of renderTasks)task.cancel();
+    const cancelled=[];
+    for(const task of renderTasks){
+      try{
+        task.cancel();
+        cancelled.push(task.promise);
+      }catch{
+        // A failed cancellation must not block the new request's independent canvas.
+      }
+    }
+    if(cancelled.length)renderBarrier=Promise.allSettled([renderBarrier,...cancelled]);
     renderTasks.clear();
     layer=undefined;
     drag=undefined;
@@ -287,11 +305,30 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     snippets.replaceChildren();
   }
 
+  function errorMessage(error){
+    const name=typeof error?.name==='string'?error.name:'Error';
+    const message=typeof error?.message==='string'?error.message:String(error);
+    return (name+' ｜ '+message).replace(/\s+/g,' ').slice(0,600);
+  }
+
+  function renderNotice(text='',errors=[]){
+    failures=errors;
+    renderStatus.textContent=text;
+    if(projecting)presentStatus.textContent=text;
+    renderError.hidden=!errors.length;
+    presentRetry.hidden=!projecting||!errors.length;
+    retryButton.disabled=presentRetry.disabled=retrying;
+    renderDetails.textContent=errors.map(({page,error})=>'PDF '+page+'ページ ｜ '+errorMessage(error)).join(' ／ ');
+  }
+
   async function drawInto(target,loaded,number,{angle=0,magnification=1,crop=pdfPageRect}={},request=renderId){
     const pdfPage=await loaded.document.getPage(number);
     if(request!==renderId)return;
     const rotation=(((pdfPage.rotate||0)+angle)%360+360)%360;
     const unit=pdfPage.getViewport({scale:1,rotation});
+    if(![unit.width,unit.height].every(size=>Number.isFinite(size)&&size>0)){
+      throw Error('PDFページの寸法が無効です。');
+    }
     const {x,y,width,height}=crop;
     const layoutWidth=(projecting?presentation:preparation).clientWidth||800;
     const side=Math.max(450,Math.min(layoutWidth,1200))*magnification;
@@ -303,6 +340,9 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     canvas.height=Math.max(1,Math.ceil(view.height*height));
     canvas.setAttribute('aria-label','問題PDF');
     canvas.style.width='100%';
+    if(!canvas.getContext('2d',{alpha:false,willReadFrequently:true})){
+      throw Error('Canvasの2Dコンテキストを取得できません。');
+    }
     const task=pdfPage.render({canvas,viewport:view,transform:[1,0,0,1,-view.width*x,-view.height*y]});
     renderTasks.add(task);
     try{await task.promise;}finally{renderTasks.delete(task);}
@@ -351,20 +391,32 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   async function drawPage(){
     cancelRendering();
     const request=renderId;
+    if(projecting?!knownLocation(current):!canShow()){
+      renderNotice(projecting?'該当するPDFを表示できません。':'');
+      return;
+    }
+    renderNotice('PDFを描画中です。');
+    await renderBarrier;
+    if(request!==renderId)return;
     if(projecting){
-      if(!knownLocation(current))return;
       const compared=compare?comparedChoices():[];
       const selected=compared.length>1?compared:[current];
-      const results=await Promise.allSettled(selected.map(choice=>drawSnippet(choice,request)));
-      if(request!==renderId)return;
-      const figures=results.filter(result=>result.status==='fulfilled'&&result.value).map(result=>result.value);
+      const figures=[],errors=[];
+      for(const choice of selected){
+        try{
+          const figure=await drawSnippet(choice,request);
+          if(figure)figures.push(figure);
+        }catch(error){
+          errors.push({id:choice.location.documentId,page:choice.location.pdfPage,error});
+        }
+        if(request!==renderId)return;
+      }
       snippets.dataset.count=String(figures.length);
       snippets.replaceChildren(...figures);
       stage.hidden=!figures.length;
-      if(figures.length!==selected.length)presentStatus.textContent='一部のPDFを表示できません。';
+      renderNotice(errors.length?(figures.length?'一部のPDFを描画できませんでした。':'PDFを描画できませんでした。'):'',errors);
       return;
     }
-    if(!canShow())return;
     try{
       const regions=currentRects();
       const cropRects=regionIndex===-1?regions:[regions[regionIndex]].filter(Boolean);
@@ -376,9 +428,50 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
       sheet.style.touchAction=draft?'none':'';
       stage.hidden=false;
       drawRects();
-    }catch{
-      if(request===renderId)status.textContent='PDFを描画できません。参照メモで進めてください。';
+      renderNotice('PDFを描画しました。');
+    }catch(error){
+      if(request===renderId)renderNotice('PDFを描画できません。参照メモで進めてください。',[{id:sourceId,page,error}]);
     }
+  }
+
+  async function retryRendering(){
+    if(retrying||!failures.length)return;
+    const request=renderId;
+    const retries=[...new Map(failures.map(entry=>[entry.id,entry])).values()];
+    const errors=failures;
+    retrying=true;
+    renderNotice('保存済みのPDFで描画を再試行しています。',errors);
+    const reopened=await Promise.all(retries.map(async entry=>{
+      const original=files.get(entry.id);
+      if(!original?.pdf.reopen)return null;
+      try{
+        const pdf=await original.pdf.reopen();
+        if(pdf.sha256!==original.pdf.sha256||pdf.numPages!==original.pdf.numPages){
+          disposePdf(pdf);
+          throw Error('選択済みPDFの指紋またはページ数が変わりました。');
+        }
+        return {original,pdf,id:entry.id};
+      }catch(error){
+        return {...entry,error};
+      }
+    }));
+    retrying=false;
+    for(const replacement of reopened){
+      if(!replacement?.pdf)continue;
+      if(request!==renderId||files.get(replacement.id)!==replacement.original){
+        disposePdf(replacement.pdf);
+        continue;
+      }
+      files.set(replacement.id,{...replacement.original,pdf:replacement.pdf});
+      disposePdf(replacement.original.pdf);
+    }
+    if(request!==renderId){retryButton.disabled=presentRetry.disabled=false;return;}
+    const retryErrors=reopened.filter(result=>result?.error);
+    if(retryErrors.length){
+      renderNotice('PDFの再読み込みに失敗しました。',retryErrors);
+      return;
+    }
+    redraw();
   }
 
   function overlay(layer,crop,rect,kind,tone){
@@ -604,6 +697,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
   };
   compareButton.onclick=()=>{compare=!compare;redraw();};
   stackButton.onclick=()=>{stacked=!stacked;syncControls();};
+  retryButton.onclick=presentRetry.onclick=()=>{void retryRendering();};
 
   return {
     place({load,check,view}){
@@ -632,6 +726,7 @@ export function mountClassroomPdf(host,{loadPdf,getSources,saveBinding,saveRecta
     reset(){
       epoch++;
       cancelRendering();
+      renderNotice();
       for(const {pdf} of files.values())disposePdf(pdf);
       files.clear();
       fileRequests.clear();

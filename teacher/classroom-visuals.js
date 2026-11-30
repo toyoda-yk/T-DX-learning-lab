@@ -1,5 +1,5 @@
-import {esc} from '../core.js?v=20261129153026921';
-import {encodeRunLength} from './classroom-models.js?v=20261129153026921';
+import {esc} from '../core.js?v=20261130035605497';
+import {encodeRunLength} from './classroom-models.js?v=20261130035605497';
 
 const classroomVisuals = (() => {
   const bound = 1e12;
