@@ -1,19 +1,21 @@
-import {validate,publicCatalog,syncExercises,missingExercises} from '../catalog.js?v=20261130035605497';
-import {lessonView} from '../student.js?v=20261130035605497';
-import {lessonFields} from './fields.js?v=20261130035605497';
-import {examCategory,examCategories} from '../core.js?v=20261130035605497';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261130035605497';
-import {mountClassroom} from './classroom.js?v=20261130035605497';
-import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261130035605497';
+import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261201203236393';
+import {lessonView} from '../student.js?v=20261201203236393';
+import {lessonFields} from './fields.js?v=20261201203236393';
+import {examCategory,examCategories} from '../core.js?v=20261201203236393';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261201203236393';
+import {mountClassroom} from './classroom.js?v=20261201203236393';
+import {loadClassroomPdf} from './classroom-pdf-loader.js?v=20261201203236393';
+import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261201203236393';
+import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261201203236393';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
-const backupKey=key+':previous';
 const by=id=>document.getElementById(id);
 const released=await fetch('../data/catalog.json',{cache:'no-store'}).then(r=>r.json());
 function toEditable(lesson){
   const editable=structuredClone(lesson);
   Object.assign(editable,{approved:true,rightsApproved:true,published:true});
   for(const group of editable.groups)for(const question of group.questions)question.approved=true;
+  for(const slide of editable.slides||[])Object.assign(slide,{approved:true,rightsApproved:true,published:true});
   return editable;
 }
 const releaseBase=globalThis.crypto?.subtle
@@ -23,11 +25,8 @@ const editableRelease=()=>({...released,lessons:released.lessons.map(toEditable)
 function matchesRelease(candidate){
   return JSON.stringify(candidate)===JSON.stringify(publicCatalog(editableRelease()));
 }
-let savedStorage=localStorage.getItem(key);
-let data=JSON.parse(savedStorage||'null');
-if(!data){
-  data=editableRelease();
-}
+const catalogStorage=await openTeacherCatalogStorage(key,{localStorage,indexedDB:globalThis.indexedDB});
+let data=catalogStorage.current||editableRelease();
 data.lessons.forEach(lesson=>{lesson.category=examCategory(lesson.category);});
 try{
   if(matchesRelease(publicCatalog(data)))data.importBase=releaseBase;
@@ -35,7 +34,7 @@ try{
   // Keep older drafts editable even when they need validation before export.
 }
 let selected=null, mode='lesson';
-let staged=false, baseline='';
+let staged=false, baseline='', saving=false;
 const editor=by('edit');
 const kit=JSON.parse(by('author-kit').textContent);
 const classroomRoot=by('classroom-root');
@@ -68,10 +67,16 @@ function navigate(next){
   window.scrollTo(0,0);
 }
 const unsaved=()=>staged||editor.value!==baseline;
-function mayReplace(){return !unsaved()||confirm('保存前の編集内容を閉じますか？');}
+function mayReplace(){return !saving&&(!unsaved()||confirm('保存前の編集内容を閉じますか？'));}
 function go(next){
+  if(saving)return;
+  if(next==='slides'){openSlides();return;}
   if(unsaved()&&next==='publish'){
     message('公開用カタログには保存済みの内容が入ります。先に「検証して保存」を押してください。');return;
+  }
+  if(!by('slides-panel').hidden){
+    if(!mayReplaceSlide())return;
+    closeSlideForm();
   }
   navigate(next);
 }
@@ -96,6 +101,7 @@ const write=x=>{
   by('json-editor').open=mode!=='lesson';
   renderFields(mode==='lesson',true);
   lessonCounts(mode==='lesson'?x:null);
+  by('slides-from-lesson').hidden=mode!=='lesson'||!selected;
 };
 editor.onchange=()=>renderFields(mode==='lesson');
 const message=t=>{by('message').textContent=t;};
@@ -107,23 +113,30 @@ function lessonCounts(l){
 }
 function releaseSummary(){
   const l=data.lessons.find(item=>item.id===by('manage-lesson').value);
-  const included=l?.approved&&l.rightsApproved&&l.published&&examCategories.includes(examCategory(l.category));
-  by('release-summary').textContent=!l?'登録済み教材はありません。':included?'この教材は書き出し対象です。活動の公開を指定した小問は '+l.groups.flatMap(g=>g.questions).filter(q=>q.approved).length+' 件です。':'この教材は現在の書き出し対象外です。内容確認・権利確認・公開指定・カテゴリを確認してください。';
+  let status='登録済み教材はありません。';
+  if(publishableLesson(l)){
+    const questions=l.groups.flatMap(group=>group.questions).filter(question=>question.approved).length;
+    status='この教材は書き出し対象です。活動の公開を指定した小問は '+questions+' 件です。';
+    if(l.slides?.length)status+=' 解説スライドは '+l.slides.filter(slideApprovals).length+' 件を書き出します。';
+  }else if(l){
+    status='この教材は現在の書き出し対象外です。内容確認・権利確認・公開指定・カテゴリを確認してください。';
+  }
+  by('release-summary').textContent=status;
   by('merge-exercises').disabled=!released.lessons.some(x=>x.id===l?.id);
   by('restore-release').disabled=!released.lessons.some(x=>x.id===l?.id);
+  by('slides-from-publish').disabled=!l;
 }
 by('manage-lesson').onchange=releaseSummary;
-function persist(next){
+async function persist(next){
+  if(saving)throw Error('教材を保存しています。完了してから操作してください。');
   const errors=validate(next,{allowLegacyCategories:true});
   if(errors.length)throw Error(errors.join('\n'));
-  if(localStorage.getItem(key)!==savedStorage)throw Error('別のタブで教材が更新されました。再読み込みしてから変更してください。');
   next.lessons.forEach(lesson=>{lesson.category=examCategory(lesson.category);});
-  const previous=JSON.stringify(data);
-  const updated=JSON.stringify(next);
-  if(previous!==updated)localStorage.setItem(backupKey,previous);
-  localStorage.setItem(key,updated);
-  savedStorage=updated;
-  data=next;draw();syncReleaseGuide();message('保存しました。');
+  saving=true;
+  try{
+    await catalogStorage.save(next,data);
+    data=next;draw();syncReleaseGuide();message('保存しました。');
+  }finally{saving=false;}
 }
 function draw(){
   for(const k of ['year','category']){
@@ -137,6 +150,7 @@ function draw(){
   managed.replaceChildren(...data.lessons.map(l=>new Option(l.title+'（'+(l.published?'公開指定':'非公開')+'）',l.id)));
   if(data.lessons.some(l=>l.id===last))managed.value=last;
   releaseSummary();by('edit-managed').disabled=!managed.value;
+  drawSlideLessons();
   const query=by('search').value.toLowerCase();
   by('list').replaceChildren(...data.lessons.filter(l=>l.title.toLowerCase().includes(query)&&['year','category'].every(k=>!by(k).value||by(k).value===String(l[k]))).map(l=>{
     const button=document.createElement('button');
@@ -148,7 +162,223 @@ function draw(){
 function editScreen(title){navigate('edit');by('preview-area').replaceChildren();by('editor-heading').textContent=title;}
 function selectLesson(l){staged=false;mode='lesson';selected=l.id;by('manage-lesson').value=l.id;editScreen('既存教材を編集');write(l);}
 by('edit-managed').onclick=()=>{const l=data.lessons.find(x=>x.id===by('manage-lesson').value);if(l&&mayReplace())selectLesson(l);};
-function attempt(fn){try{fn();}catch(e){message('入力を確認してください。\n'+e.message);}}
+async function attempt(fn){try{await fn();}catch(e){message('入力を確認してください。\n'+e.message);}}
+
+const slideChecks=[['approved','slide-approved'],['rightsApproved','slide-rights'],['published','slide-published']];
+const slideForm=by('slide-form');
+const slideLessonPicker=by('slide-lesson');
+const slideIdField=by('slide-id');
+const slideTitleField=by('slide-title');
+const slideFile=by('slide-file');
+const slideStatus=by('slide-status');
+const slideIdPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+let slideLessonId='',editingSlide,slideHtml='',slideFileName='',slideReadVersion=0,slideReading=false;
+
+function slideApprovals(item){return item?.approved===true&&item.rightsApproved===true&&item.published===true;}
+function publishableLesson(lesson){return slideApprovals(lesson)&&examCategories.includes(examCategory(lesson.category));}
+function slideLesson(){return data.lessons.find(lesson=>lesson.id===slideLessonId);}
+function releasedSlide(lessonId,slideId){return released.lessons.find(lesson=>lesson.id===lessonId)?.slides?.some(slide=>slide.id===slideId);}
+function slideHasChanges(){
+  if(slideForm.hidden)return false;
+  return slideReading||slideIdField.value!==(editingSlide?.id||'')||slideTitleField.value!==(editingSlide?.title||'')||
+    slideHtml!==(editingSlide?.html||'')||slideChecks.some(([key,id])=>by(id).checked!==(editingSlide?.[key]===true));
+}
+function mayReplaceSlide(){return !saving&&(!slideHasChanges()||confirm('保存前のスライド編集を閉じますか？'));}
+function closeSlidePreview(){by('slide-preview-content').replaceChildren();by('slide-preview').hidden=true;}
+function syncSlideFile(){
+  by('slide-file-state').textContent=slideReading?'HTMLを確認しています。':slideFileName?'読み込み済み '+slideFileName:
+    slideHtml?'保存済みのHTMLを使用します。差し替える場合は新しいファイルを選んでください。':'登録するHTMLファイルを選んでください。';
+  by('slide-preview-open').disabled=by('slide-start').disabled=by('slide-save').disabled=slideReading||!slideHtml;
+}
+function closeSlideForm(){
+  slideReadVersion++;
+  slideReading=false;
+  editingSlide=undefined;
+  slideHtml=slideFileName=slideFile.value='';
+  slideForm.hidden=true;
+  closeSlidePreview();
+}
+function editSlide(slide){
+  closeSlideForm();
+  editingSlide=slide;
+  slideHtml=slide?.html||'';
+  slideIdField.value=slide?.id||'';
+  slideIdField.readOnly=Boolean(slide);
+  slideTitleField.value=slide?.title||'';
+  for(const [key,id] of slideChecks)by(id).checked=slide?.[key]===true;
+  by('slide-form-title').textContent=slide?'解説スライドを編集する':'解説スライドを登録する';
+  by('slide-delete').hidden=!slide;
+  by('slide-continuity').hidden=!releasedSlide(slideLessonId,slide?.id);
+  slideStatus.textContent='';
+  slideForm.hidden=false;
+  syncSlideFile();
+  (slide?slideTitleField:slideIdField).focus();
+}
+function drawSlideList(){
+  const lesson=slideLesson();
+  const slides=lesson?.slides||[];
+  const ready=publishableLesson(lesson);
+  by('slide-new').disabled=!lesson;
+  let status='登録済み教材がありません。先に生徒用教材を登録して保存してください。';
+  if(lesson){
+    status=slides.length?'登録済み '+slides.length+' 件。':'この教材のスライドは未登録です。';
+    if(slides.length&&!ready)status+=' 教材の公開条件がそろうとスライドも書き出せます。';
+  }
+  by('slide-lesson-status').textContent=status;
+  by('slide-list').replaceChildren(...slides.map(slide=>{
+    const row=document.createElement('li');
+    const information=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent=slide.title;
+    const state=document.createElement('small');
+    state.textContent=slide.id+' ｜ '+(!slideApprovals(slide)?'公開条件を確認してください':ready?'書き出し対象':'スライドの公開条件を確認済み');
+    information.append(title,state);
+    const edit=document.createElement('button');
+    edit.type='button';
+    edit.dataset.tone='edit';
+    edit.textContent='確認・編集';
+    edit.setAttribute('aria-label',slide.title+'を確認・編集');
+    edit.onclick=()=>{if(mayReplaceSlide())editSlide(slide);};
+    const start=document.createElement('button');
+    start.type='button';
+    start.dataset.tone='primary';
+    start.textContent='授業を開始する';
+    start.setAttribute('aria-label',slide.title+'で授業を開始する');
+    start.onclick=()=>slideAction(()=>presentSlide(slide));
+    row.append(information,edit,start);
+    return row;
+  }));
+}
+function drawSlideLessons(){
+  slideLessonPicker.replaceChildren(...data.lessons.map(lesson=>new Option(lesson.title,lesson.id)));
+  if(!slideLesson()){
+    slideLessonId=data.lessons[0]?.id||'';
+    closeSlideForm();
+  }
+  slideLessonPicker.value=slideLessonId;
+  slideLessonPicker.disabled=!slideLessonId;
+  drawSlideList();
+}
+function openSlides(lessonId){
+  if(unsaved()){message('先に編集中の教材を保存してから、解説スライドを登録してください。');return;}
+  if(lessonId&&lessonId!==slideLessonId){
+    if(!mayReplaceSlide())return;
+    closeSlideForm();
+    slideLessonId=lessonId;
+  }
+  navigate('slides');
+  drawSlideLessons();
+}
+async function slideAction(fn){
+  try{await fn();}catch(error){
+    slideStatus.textContent=error.name==='QuotaExceededError'?'ブラウザーの保存容量が不足しています。HTMLを軽くしてから保存してください。':error.message;
+  }
+}
+async function saveSlides(slides){
+  const lesson=slideLesson();
+  if(!lesson)throw Error('登録先の教材を選んでください。');
+  const next={...lesson};
+  if(slides.length)next.slides=slides;else delete next.slides;
+  await persist({...data,lessons:data.lessons.map(item=>item.id===lesson.id?next:item)});
+  if(mode==='lesson'&&selected===lesson.id&&!unsaved())write(next);
+}
+function retainSlides(next,previous){
+  return !Object.hasOwn(next,'slides')&&previous?.slides?{...next,slides:structuredClone(previous.slides)}:next;
+}
+
+by('slides-from-lesson').onclick=()=>openSlides(selected);
+by('slides-from-publish').onclick=()=>openSlides(by('manage-lesson').value);
+by('slides-to-publish').onclick=()=>{
+  if(slideLesson())by('manage-lesson').value=slideLessonId;
+  go('publish');
+};
+slideLessonPicker.onchange=()=>{
+  if(!mayReplaceSlide()){slideLessonPicker.value=slideLessonId;return;}
+  slideLessonId=slideLessonPicker.value;
+  closeSlideForm();
+  slideStatus.textContent='';
+  drawSlideList();
+};
+by('slide-new').onclick=()=>{if(mayReplaceSlide())editSlide();};
+by('slide-cancel').onclick=()=>{if(mayReplaceSlide()){closeSlideForm();slideStatus.textContent='';by('slide-new').focus();}};
+by('slide-preview-close').onclick=()=>{closeSlidePreview();by('slide-preview-open').focus();};
+const currentSlide=()=>({title:slideTitleField.value.trim()||'解説スライド',html:slideHtml});
+function presentSlide(slide){
+  const frame=lessonSlideFrameHtml(slide);
+  if(!frame)throw Error('検証済みのHTMLを選んでください。');
+  closeSlidePreview();
+  by('slide-presentation-title').textContent=slide.title;
+  by('slide-presentation-content').innerHTML=frame;
+  by('slide-presentation').showModal();
+}
+by('slide-start').onclick=()=>slideAction(()=>presentSlide(currentSlide()));
+by('slide-presentation-close').onclick=()=>by('slide-presentation').close();
+by('slide-presentation').onclose=()=>by('slide-presentation-content').replaceChildren();
+by('slide-preview-open').onclick=()=>slideAction(()=>{
+  const frame=lessonSlideFrameHtml(currentSlide());
+  if(!frame)throw Error('検証済みのHTMLを選んでください。');
+  by('slide-preview-content').innerHTML=frame;
+  by('slide-preview').hidden=false;
+  by('slide-preview-close').focus();
+});
+slideFile.onchange=async()=>{
+  const file=slideFile.files[0];
+  slideFile.value='';
+  if(!file)return;
+  const request=++slideReadVersion;
+  slideReading=true;
+  slideStatus.textContent='';
+  syncSlideFile();
+  try{
+    if(!/\.html$/i.test(file.name))throw Error('完成した .html ファイルを選んでください。');
+    if(file.size>slideHtmlMaxBytes)throw Error('HTMLが大きすぎます。16 MiB以内のファイルを選んでください。');
+    const html=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+    if(request!==slideReadVersion)return;
+    const error=slideHtmlError(html);
+    if(error)throw Error(error);
+    const replacing=Boolean(slideHtml&&html!==slideHtml);
+    if(html!==slideHtml)for(const [,id] of slideChecks)by(id).checked=false;
+    slideHtml=html;
+    slideFileName=file.name;
+    closeSlidePreview();
+    slideStatus.textContent=replacing?'HTMLを差し替えました。プレビューと公開条件を確認してください。':'HTMLを読み込みました。プレビューで確認できます。';
+  }catch(error){
+    if(request===slideReadVersion)slideStatus.textContent='HTMLを読み込めません。 '+error.message;
+  }finally{
+    if(request===slideReadVersion){slideReading=false;syncSlideFile();}
+  }
+};
+slideForm.onsubmit=event=>{
+  event.preventDefault();
+  return slideAction(async ()=>{
+    if(slideReading)throw Error('HTMLの確認が終わってから保存してください。');
+    const id=slideIdField.value.trim(),title=slideTitleField.value.trim();
+    if(!slideIdPattern.test(id)||!title)throw Error('スライドIDと表示名を確認してください。');
+    const error=slideHtmlError(slideHtml);
+    if(error)throw Error(error);
+    const slides=slideLesson()?.slides||[];
+    if(!editingSlide&&slides.some(slide=>slide.id===id))throw Error('この教材では同じスライドIDを使用済みです。');
+    if(editingSlide&&editingSlide.id!==id)throw Error('保存済みのスライドIDは変更できません。');
+    const next={id,title,html:slideHtml,...Object.fromEntries(slideChecks.map(([key,control])=>[key,by(control).checked]))};
+    slideForm.inert=true;
+    try{
+      await saveSlides(editingSlide?slides.map(slide=>slide.id===id?next:slide):[...slides,next]);
+    }finally{slideForm.inert=false;}
+    closeSlideForm();
+    slideStatus.textContent='解説スライドを保存しました。';
+    by('slide-new').focus();
+  });
+};
+by('slide-delete').onclick=()=>slideAction(async ()=>{
+  if(!editingSlide)return;
+  const warning=releasedSlide(slideLessonId,editingSlide.id)?'\n現在の公開版から外す変更は教材更新・公開の検証で停止します。':'';
+  if(!confirm('このブラウザーの登録から「'+editingSlide.title+'」を削除しますか？'+warning))return;
+  await saveSlides(slideLesson().slides.filter(slide=>slide.id!==editingSlide.id));
+  closeSlideForm();
+  slideStatus.textContent='解説スライドの登録を削除しました。';
+  by('slide-new').focus();
+});
+
 function draft(){
   const x=JSON.parse(by('edit').value);
   if(mode==='settings')return {...data,settings:x};
@@ -156,12 +386,13 @@ function draft(){
     const errors=validate(x,{allowLegacyCategories:true});
     if(errors.length)throw Error(errors.join('\n'));
     const imported=new Set(x.lessons.map(lesson=>lesson.id));
-    return {...x,importBase:x.importBase===data.importBase?data.importBase:null,lessons:[...data.lessons.filter(lesson=>!imported.has(lesson.id)),...x.lessons]};
+    const restored=x.lessons.map(lesson=>retainSlides(lesson,data.lessons.find(item=>item.id===lesson.id)));
+    return {...x,importBase:x.importBase===data.importBase?data.importBase:null,lessons:[...data.lessons.filter(lesson=>!imported.has(lesson.id)),...restored]};
   }
   if(!examCategories.includes(examCategory(x?.category)))throw Error('カテゴリは模試・模擬試験・定期考査から選択してください。');
   if(selected&&selected!==x?.id)throw Error('教材IDは変更できません。複製で新しい教材を作ってください。');
   if(!selected&&data.lessons.some(l=>l.id===x?.id))throw Error('既存の教材IDです。');
-  return {...data,lessons:selected?data.lessons.map(l=>l.id===selected?x:l):[...data.lessons,x]};
+  return {...data,lessons:selected?data.lessons.map(l=>l.id===selected?retainSlides(x,l):l):[...data.lessons,x]};
 }
 function download(name,object,type='application/json'){
   const a=document.createElement('a');
@@ -186,22 +417,23 @@ by('file').onchange=async e=>{
     const updating=!backup&&data.lessons.some(l=>l.id===x.id);
     const title=backup?'バックアップの復元確認':updating?'同じIDの教材を更新':'新しい教材を追加';
     mode=backup?'backup':'lesson';selected=updating?x.id:null;
-    editScreen(title);write(x);staged=true;
+    editScreen(title);write(updating?retainSlides(x,data.lessons.find(lesson=>lesson.id===x.id)):x);staged=true;
     message(backup?'同じIDの教材と設定を復元します。ほかの教材は保持します。':title+'：'+x.title+'（'+x.id+'）。内容を確認し、「検証して保存」を押してください。');
   }catch(e){message('JSONを読み込めません。 '+e.message);}
   finally{by('file').value='';}
 };
-by('save').onclick=()=>attempt(()=>{
+by('save').onclick=()=>attempt(async ()=>{
   const next=draft();
   const errors=validate(next,{allowLegacyCategories:true});
   if(errors.length)throw Error(errors.join('\n'));
   const loss=catalogLoss(catalogInventory(data),catalogInventory(next));
   if(loss.length&&!confirm('このブラウザーの伴走が減ります。保存しますか？\n'+loss.join('\n')))return;
   if(mode==='backup'&&!confirm('同じIDの教材と設定を復元しますか？'))return;
-  const value=JSON.parse(by('edit').value);
+  const savedValue=editor.value;
+  const value=JSON.parse(savedValue);
   if(mode==='lesson'&&!confirm((selected?'既存教材を上書き更新':'新規教材を追加')+'しますか？\n'+value.title+'（'+value.id+'）\n変更前の状態をブラウザーにバックアップします。'))return;
-  persist(next);baseline=editor.value;staged=false;
-  if(mode==='lesson'){lessonCounts(value);selected=value.id;by('manage-lesson').value=selected;by('editor-heading').textContent='保存済み教材を編集';}
+  await persist(next);baseline=savedValue;staged=false;
+  if(mode==='lesson'){lessonCounts(value);selected=value.id;by('manage-lesson').value=selected;by('editor-heading').textContent='保存済み教材を編集';by('slides-from-lesson').hidden=false;}
 });
 by('new').onclick=()=>{
   if(!mayReplace())return;editScreen('新規教材を手入力');staged=true;
@@ -219,57 +451,66 @@ by('copy').onclick=()=>attempt(()=>{
   l.id+='-copy-'+index;l.title+='（複製）';l.published=false;l.approved=false;l.rightsApproved=false;
   selected=null;staged=true;editScreen('複製した教材を追加');write(l);message('複製内容を確認して保存してください。');
 });
-by('delete').onclick=()=>attempt(()=>{
+by('delete').onclick=()=>attempt(async ()=>{
   if(!selected)throw Error('保存済みの教材を選択してください。');
-  if(confirm('選択した教材をこのブラウザーの一覧から削除しますか？')){persist({...data,lessons:data.lessons.filter(l=>l.id!==selected)});selected=null;editor.value='';baseline='';staged=false;renderFields(false);navigate('library');}
+  if(confirm('選択した教材をこのブラウザーの一覧から削除しますか？')){
+    await persist({...data,lessons:data.lessons.filter(l=>l.id!==selected)});
+    selected=null;editor.value='';baseline='';staged=false;renderFields(false);navigate('library');
+  }
 });
 by('backup').onclick=()=>download('teacher-backup.json',data);
-by('merge-exercises').onclick=()=>attempt(()=>{
+by('merge-exercises').onclick=()=>attempt(async ()=>{
   const id=by('manage-lesson').value;
   const {result,added}=syncExercises(data.lessons.find(l=>l.id===id),released.lessons.find(l=>l.id===id));
   if(!added){message('追加できる未登録の類題はありません。');return;}
   if(!mayReplace()||!confirm(added+'問の類題を追加しますか？ 変更前の状態をバックアップします。'))return;
-  persist({...data,lessons:data.lessons.map(l=>l.id===id?result:l)});
+  await persist({...data,lessons:data.lessons.map(l=>l.id===id?result:l)});
   selected=null;baseline='';editor.value='';staged=false;message(added+'問の類題を追加しました。');
 });
-by('restore-release').onclick=()=>attempt(()=>{
+by('restore-release').onclick=()=>attempt(async ()=>{
   const published=released.lessons.find(lesson=>lesson.id===by('manage-lesson').value);
   if(!published)throw Error('公開版にある教材を一覧で選んでください。');
   if(!mayReplace()||!confirm('選択した教材の作業データを公開版で置き換えますか？ 現在の状態は変更直前のバックアップに残ります。'))return;
-  const restored=toEditable(published);
-  persist({...data,lessons:data.lessons.map(lesson=>lesson.id===published.id?restored:lesson)});
+  const restored=retainSlides(toEditable(published),data.lessons.find(lesson=>lesson.id===published.id));
+  await persist({...data,lessons:data.lessons.map(lesson=>lesson.id===published.id?restored:lesson)});
   selectLesson(restored);
   message('公開版から選択した教材を復元しました。');
 });
 by('previous-backup').onclick=()=>attempt(()=>{
-  const previous=localStorage.getItem(backupKey);
+  const previous=catalogStorage.previous();
   if(!previous)throw Error('変更直前のバックアップはまだありません。');
-  download('teacher-backup-before-change.json',JSON.parse(previous));
+  download('teacher-backup-before-change.json',previous);
 });
 function exportCatalog(cloud){
+  if(saving)throw Error('教材の保存が終わってから書き出してください。');
   if(unsaved())throw Error('先に「検証して保存」を押してください。');
   const candidate=publicCatalog(data);
-  const loss=[...catalogLoss(catalogInventory(released),catalogInventory(candidate)),...missingExercises(released,candidate)];
+  const loss=[...catalogLoss(catalogInventory(released),catalogInventory(candidate)),...missingExercises(released,candidate),...missingSlides(released,candidate)];
   if(cloud){
     if(!releaseBase)throw Error('HTTPSの生徒用サイトで公開用カタログを書き出してください。');
     if(data.importBase!==releaseBase&&!matchesRelease(candidate)){
       throw Error('作業データの更新元を確認できません。最新の公開版を開き直し、STEP8の「古い作業データから作り直す」を確認してください。');
     }
-    if(loss.length)throw Error('現在の公開版から教材・伴走・類題が減ります。公開設定を確認してください。\n'+loss.join('\n'));
-    download('catalog.json',{...candidate,importBase:releaseBase});
+    if(loss.length)throw Error('現在の公開版から教材・伴走・類題・解説スライドが減ります。公開設定を確認してください。\n'+loss.join('\n'));
+    downloadCatalog({...candidate,importBase:releaseBase});
     return;
   }
-  if(loss.length&&!confirm('現在の公開版から教材・伴走・類題が減ります。意図した変更として確認用JSONを書き出しますか？\n'+loss.join('\n')))return;
-  download('catalog.json',candidate);
+  if(loss.length&&!confirm('現在の公開版から教材・伴走・類題・解説スライドが減ります。意図した変更として確認用JSONを書き出しますか？\n'+loss.join('\n')))return;
+  downloadCatalog(candidate);
+}
+function downloadCatalog(catalog){
+  const json=JSON.stringify(catalog,null,2)+'\n';
+  checkCatalogFileSize(new Blob([json]).size);
+  download('catalog.json',json);
 }
 by('export').onclick=()=>attempt(()=>exportCatalog(true));
 by('export-legacy').onclick=()=>attempt(()=>exportCatalog(false));
-by('reset-from-release').onclick=()=>attempt(()=>{
+by('reset-from-release').onclick=()=>attempt(async ()=>{
   if(!releaseBase)throw Error('HTTPSの生徒用サイトを開いてください。');
   if(!mayReplace()||!confirm('このブラウザーの作業データを公開版で入れ替えますか？ 現在の状態は変更直前のバックアップに残ります。'))return;
   const next=editableRelease();
   if(data.settings.releaseTarget)next.settings={...next.settings,releaseTarget:data.settings.releaseTarget};
-  persist(next);
+  await persist(next);
   selected=null;mode='lesson';staged=false;baseline='';editor.value='';
   navigate('publish');
   message('公開版を読み込みました。必要な追加・編集を行ってください。');
@@ -328,8 +569,8 @@ function syncReleaseGuide(){
   if(!visit.hidden)visit.href='https://toyoda-yk.github.io/T-DX-learning-lab/';
   by('release-path').textContent=(url?'登録先：'+url+'。':'公開先URLは未登録です。「公開先を設定・変更」から登録してください。')+
     (target.branch?' ブランチ：'+target.branch+'。':' ブランチはPagesの設定で確認してください。')+
-    (folder?' 教材の保存先：'+prefix+'/data/catalog.json。一式の保存先：'+(prefix||'/')+'。':
-    ' 公開元が直下なら /data/catalog.json、docsなら /docs/data/catalog.json が教材の保存先です。一式はそれぞれ / または /docs に配置します。');
+    (folder?' 教材の保存先は '+prefix+'/data/ です。カタログと一覧用JSONを同じ場所に置きます。一式の保存先は '+(prefix||'/')+' です。':
+    ' 教材の保存先は公開元の data フォルダです。一式は公開元の直下に配置します。');
 }
 by('step8-export').onclick=()=>{
   if(unsaved()){message('先に「保存前の編集に戻る」から教材を保存してください。');by('message').scrollIntoView();return;}
@@ -338,7 +579,7 @@ by('step8-export').onclick=()=>{
 by('configure-repository').onclick=()=>{
   by('repo-settings').open=true;by('repo-url').focus();
 };
-by('repo-form').onsubmit=e=>{
+by('repo-form').onsubmit=async e=>{
   e.preventDefault();
   const input=by('repo-url').value.trim(),url=canonicalRepository(input),branch=by('repo-branch').value.trim();
   const folder=by('repo-folder').value.trim().replace(/\/+$/,'');
@@ -353,7 +594,7 @@ by('repo-form').onsubmit=e=>{
   const directory=root?'/':folder?'/'+folder.split('/').filter(Boolean).join('/'):'';
   if(url||branch||directory)settings.releaseTarget={url,branch,folder:directory};else delete settings.releaseTarget;
   try{
-    persist({...data,settings});if(mode==='settings')write(settings);
+    await persist({...data,settings});if(mode==='settings')write(settings);
     status.textContent='公開先を保存しました。';
   }catch(err){status.textContent='保存できませんでした。'+err.message;}
 };

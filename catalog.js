@@ -1,8 +1,14 @@
-import {safeUrl,examCategory,examCategories} from './core.js?v=20261130035605497';
-import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261130035605497';
+import {safeUrl,examCategory,examCategories} from './core.js?v=20261201203236393';
+import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261201203236393';
+import {slideHtmlError} from './lesson-slides.js?v=20261201203236393';
 
 const coachFields=['coachId','first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote','dependency'];
 const questionFields=['label','symbols','pages','goal'];
+const catalogFileMaxBytes=20*1024*1024;
+
+export function checkCatalogFileSize(bytes){
+  if(bytes>catalogFileMaxBytes)throw Error('公開用 catalog.json の全体が 20 MiB を超えています。埋め込み画像などを軽くしてから書き出してください。');
+}
 
 export function validate(data,{allowLegacyCategories=false}={}){
   const errors=[];
@@ -61,6 +67,24 @@ export function validate(data,{allowLegacyCategories=false}={}){
     ids.add(l.id);
     check(Number.isInteger(l.year)&&Number.isFinite(l.order),path+'.year / order');
     for(const k of ['approved','rightsApproved','published']) if(l[k]!==undefined) check(typeof l[k]==='boolean',path+'.'+k);
+    if(l.slides!==undefined){
+      check(Array.isArray(l.slides),path+'.slides');
+      if(Array.isArray(l.slides)){
+        const ids=new Set();
+        l.slides.forEach((slide,i)=>{
+          const sp=path+'.slides['+i+']';
+          if(!slide||typeof slide!=='object'||Array.isArray(slide)){check(false,sp);return;}
+          check(typeof slide.id==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slide.id)&&!ids.has(slide.id),sp+'.id（重複または形式）');
+          ids.add(slide.id);
+          check(string(slide.title),sp+'.title');
+          const htmlError=slideHtmlError(slide.html);
+          if(htmlError)errors.push(sp+'.html（'+htmlError+'）');
+          for(const key of ['approved','rightsApproved','published']){
+            if(slide[key]!==undefined)check(typeof slide[key]==='boolean',sp+'.'+key);
+          }
+        });
+      }
+    }
     if(!Array.isArray(l.groups)){errors.push(path+'.groups');return;}
     const coachIds=new Set();
     const checkCoachId=(unit,path)=>{
@@ -157,6 +181,7 @@ export function publicCatalog(data){
   return {version:1,settings:pick(data.settings,['footer']),lessons:data.lessons.filter(l=>examCategories.includes(examCategory(l.category))&&l.approved===true&&l.rightsApproved===true&&l.published===true).map(l=>({
     ...pick(l,['id','year','date','order','title','summary','updated','rules']),
     category:examCategory(l.category),
+    ...publishedSlides(l),
     groups:l.groups.map(g=>({...pick(g,['label','topic','rules']),questions:g.questions.map(q=>{
       const base=pick(q,['label','symbols','pages','goal','points']);
       if(q.approved!==true)return base;
@@ -169,6 +194,12 @@ export function publicCatalog(data){
       return base;
     })}))
   }))};
+}
+
+function publishedSlides(lesson){
+  const slides=(lesson.slides||[]).filter(slide=>slide.approved===true&&slide.rightsApproved===true&&slide.published===true)
+    .map(slide=>pick(slide,['id','title','html']));
+  return slides.length?{slides}:{};
 }
 
 export function syncExercises(lesson,release){
@@ -190,4 +221,11 @@ export function missingExercises(previous,current){
   const keys=c=>c.lessons.flatMap(l=>l.groups.flatMap(g=>g.questions.flatMap(q=>(q.exercises||[]).map(e=>JSON.stringify([l.id,e.coachId,e.id])))));
   const next=new Set(keys(current));
   return keys(previous).filter(k=>!next.has(k)).map(k=>'類題 '+JSON.parse(k).join(' / '));
+}
+
+export function missingSlides(previous,current){
+  const next=new Map(current.lessons.map(lesson=>[lesson.id,new Set((lesson.slides||[]).map(slide=>slide.id))]));
+  return previous.lessons.flatMap(lesson=>(lesson.slides||[])
+    .filter(slide=>next.has(lesson.id)&&!next.get(lesson.id).has(slide.id))
+    .map(slide=>lesson.id+'：授業スライド '+slide.id+' がありません'));
 }

@@ -1,11 +1,13 @@
-import {lessonView} from './student.js?v=20261130035605497';
-import {esc,examCategory,examCategories} from './core.js?v=20261130035605497';
-import {bindTeacherLogin} from './teacher-access.js?v=20261130035605497';
+import {lessonView} from './student.js?v=20261201203236393';
+import {esc,examCategory,examCategories} from './core.js?v=20261201203236393';
+import {bindTeacherLogin} from './teacher-access.js?v=20261201203236393';
 const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
-if(new URLSearchParams(location.search).has('lesson'))teacherEntry.hidden=true;
+const params=new URLSearchParams(location.search);
+if(params.has('lesson'))teacherEntry.hidden=true;
 bindTeacherLogin(teacherEntry,document.querySelector('#teacher-guide'),'./teacher/');
-const catalog = await fetch('./data/catalog.json',{cache:'no-store'}).then(r=>{
+const catalogPath = params.has('lesson')&&params.get('view')==='slides' ? './data/catalog.json' : app.dataset.catalogIndex||'./data/catalog.json';
+const catalog = await fetch(catalogPath,{cache:'no-store'}).then(r=>{
   if (!r.ok) throw Error('教材データを読み込めません。');
   return r.json();
 }).catch(()=>null);
@@ -40,7 +42,6 @@ function home(){
   </section>`;
 }
 if(catalog){
-  const params = new URLSearchParams(location.search);
   const lesson = exams.find(x=>x.id===params.get('lesson'));
   document.querySelector('#footer').textContent = catalog.settings.footer;
   if(lesson) lessonView(app,lesson,params.get('view'));

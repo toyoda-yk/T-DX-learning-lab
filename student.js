@@ -1,8 +1,9 @@
-import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261130035605497';
-import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261130035605497';
-import {experiment} from './experiment.js?v=20261130035605497';
+import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261201203236393';
+import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261201203236393';
+import {experiment} from './experiment.js?v=20261201203236393';
+import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261201203236393';
 
-import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261130035605497';
+import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261201203236393';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
@@ -26,6 +27,10 @@ export const activityQuestions=(group,view,lessonId)=>view==='coach'
     });
 
 export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams(location.search)){
+  if(view==='slides'&&!onNavigate){
+    showLessonSlides(app,lesson,target.get('slide'));
+    return;
+  }
   const current=learningViews.find(item=>item.id===view)
     || learningViews.find(item=>lesson.groups.some(g=>activityQuestions(g,item.id,lesson.id).some(q=>q[item.feature])))
     || learningViews[0];
@@ -33,6 +38,7 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
   app.innerHTML=`<section class="sub learning-page"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
   <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
   <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="${artBase}${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
+  ${!onNavigate&&lesson.slides?.length?`<p><a href="${lessonSlidesUrl(lesson.id)}">授業スライドを見る</a></p>`:''}
   <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>学習単位 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
@@ -106,13 +112,34 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
   changeGroup();
   target=new URLSearchParams();
 }
+
+function lessonSlidesUrl(lessonId,slideId){
+  const params=new URLSearchParams({lesson:lessonId,view:'slides'});
+  if(slideId)params.set('slide',slideId);
+  return esc('?'+params);
+}
+
+function showLessonSlides(app,lesson,slideId){
+  const slides=lesson.slides||[];
+  const slide=slideId?slides.find(item=>item.id===slideId):slides[0];
+  const frame=slide&&lessonSlideFrameHtml(slide);
+  app.innerHTML=`<section class="sub learning-page">
+    <div class="crumb"><a href="./">TOPへ戻る</a> / <a href="?lesson=${encodeURIComponent(lesson.id)}">${esc(lesson.title)}</a></div>
+    <h1>授業スライド</h1>
+    ${slides.length?`<nav class="row" aria-label="授業スライド一覧">${slides.map(item=>
+      `<a class="button" href="${lessonSlidesUrl(lesson.id,item.id)}"${item===slide?' aria-current="page"':''}>${esc(item.title)}</a>`).join('')}</nav>`:''}
+    ${frame||'<p>表示できる授業スライドがありません。</p>'}
+  </section>`;
+}
+
 function coach(body,lesson,g,q){
   if(!q.first){body.textContent='伴走教材を準備中です。';return;}
   body.innerHTML=studyPanel('Geminiでの進め方','focus',`<ol class="coach-guide"><li>手元の問題冊子を準備する。</li><li>専用プロンプトをコピーする。</li><li>Geminiを開く。</li><li>プロンプトを貼り付けて送信する。</li><li>AIからの問いかけに自分の言葉で答える。</li></ol>`)+studyPanel('冊子と利用上の注意','paper',`
   ${q.dependency?`<p>関連する学習単位：${esc(q.dependency)}</p>`:''}
   ${q.materialsRequired===true?`<aside class="coach-materials" aria-label="追加参照資料"><strong>追加参照資料が必要です</strong><p>${esc(q.materialsNote || '冊子の該当ページを手元で確認してください。')}</p><p>問題や公式解説の画像を添付せず、確認した条件を自分の言葉で伝えてください。</p></aside>`:''}
   <p>ブラウザー版Geminiをログインなしで使える場合は、テキストだけで進めます。利用できるかどうかは端末や利用条件によって異なります。ファイルの添付は不要です。</p>
-  <ul><li>氏名・学校名・成績などの個人情報を入力しないでください。</li><li>AIに答えだけを求めず、考えたことや迷ったところを自分の言葉で伝えてください。</li></ul>
+  <ul><li>氏名・学校名・成績などの個人情報を入力しないでください。</li><li>聞かれたことを一つずつ、冊子のどこを見てどう考えたかも含めて自分の言葉で伝えてください。</li></ul>
+  <p>考え方を振り返ったら、対応する演習がある場合はSTEP3「確認・類題演習」を自力で解いてみましょう。</p>
   <p class="muted">Geminiには利用回数の制限や誤答、指示どおりに応答しない場合があります。会話は学習LABに保存されません。</p>
   `)+studyPanel('専用プロンプトで始める','ask',`<label>伴走プロンプト<textarea readonly class="prompt"></textarea></label><div class="row"><button type="button">プロンプトをコピー</button><a class="button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Geminiを開く</a></div><p role="status" class="status"></p>`);
   const field=body.querySelector('textarea'), status=body.querySelector('[role=status]');
