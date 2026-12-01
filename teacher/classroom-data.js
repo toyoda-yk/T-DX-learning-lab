@@ -1,4 +1,4 @@
-import {validateClassroomVisual} from './classroom-visuals.js?v=20261201203236393';
+import {validateClassroomVisual} from './classroom-visuals.js?v=20261201205555864';
 
 const idPattern = /^[a-z0-9][a-z0-9-]*$/;
 const sourceKinds = ['problem', 'official-explanation', 'original-example', 'analysis'];
