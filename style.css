@@ -92,7 +92,13 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
 .learning-page select {text-overflow: ellipsis}
 .learning-page textarea {min-height: 80px; resize: vertical}
 .learning-page .prompt {min-height: 190px}
-.learning-page .lesson-slide-frame {display:block;width:100%;height:75vh;min-height:300px;border:2px solid var(--ink);background:#fff}
+.learning-page .lesson-slide-frame {display:block;width:100%;height:75vh;height:min(82dvh,62vw);min-height:320px;border:2px solid var(--ink);background:#fff}
+.slide-review{margin:0 0 24px;padding:clamp(14px,2.4vw,22px);border:3px solid var(--ink);box-shadow:5px 5px var(--ink);background:#e9fff1}
+.slide-review h2{font-size:clamp(1.25rem,3vw,1.6rem);margin-bottom:.4rem}
+.slide-review-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.slide-review-list .button,.slide-review-page nav .button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.slide-review-current{font-size:clamp(1.1rem,2.6vw,1.4rem);margin-top:1rem}
+.slide-review-tools{margin-bottom:8px}
 .learning-page .study-heading {margin: 22px 0 14px; border-left: 7px solid var(--ink); padding-left: 14px}
 .learning-page .study-ref {margin: 0 0 3px}
 .learning-page .study-heading h3 {margin: 0}

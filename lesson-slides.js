@@ -1,4 +1,4 @@
-import {esc} from './core.js?v=20261201205555864';
+import {esc} from './core.js?v=20261201220332152';
 
 export const slideHtmlMaxBytes = 16 * 1024 * 1024;
 
@@ -53,7 +53,8 @@ const lessonSlides = (() => {
   const imageUrl = /^data:image\/(png|jpeg|gif|webp|avif|bmp);base64,([a-z0-9+/]+={0,2})$/i;
   const fontUrl = /^data:font\/(?:woff2?|ttf|otf);base64,[a-z0-9+/]+={0,2}$/i;
   const scriptTypes = new Set(['','text/javascript','application/javascript','module','application/json','application/ld+json','text/plain']);
-  const metadataNames = new Set(['viewport', 'description', 'author', 'generator', 'color-scheme', 'theme-color']);
+  // lesson-id・target は T-DX Lesson Slides が書き出す教材管理用の情報。表示や通信には使われない。
+  const metadataNames = new Set(['viewport', 'description', 'author', 'generator', 'color-scheme', 'theme-color', 'lesson-id', 'target']);
   const allowedCssRules = new Set(['media', 'supports', 'layer', 'container', 'keyframes', '-webkit-keyframes', 'page', 'starting-style', 'charset', 'scope', 'font-face']);
   const cssIdentifier = /[-_a-z][-_a-z0-9]*/iy;
   const forbiddenCssFunctions = new Set(['image', 'image-set', '-webkit-image-set', 'src', 'paint', 'expression']);
@@ -228,7 +229,7 @@ const lessonSlides = (() => {
       const name = attrs.get('name');
       if (charset !== undefined && /^utf-8$/i.test(charset) && name === undefined && !attrs.has('content')) return;
       if ((name && metadataNames.has(name.toLowerCase())) && charset === undefined && attrs.has('content')) return;
-      reject('meta タグには UTF-8 の文字コード指定か、スライドの表示・説明情報を使用してください。');
+      reject('meta タグには UTF-8 の文字コード指定か、スライドの表示・説明・教材管理用の情報（lesson-id・target）を使用してください。');
     }
   }
 

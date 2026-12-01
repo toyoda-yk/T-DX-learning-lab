@@ -1,29 +1,17 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261201205555864">
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261201220332152">
 <style>
-  #lesson-fields details { margin-block: 12px; padding: 12px; border: 2px solid #151515; }
-  #lesson-fields details[open] summary { margin-bottom: 10px; }
-  #lesson-fields textarea { min-height: 5rem; }
-  #lesson-fields label { margin-bottom: 6px; }
-  #lesson-fields input:not([type=checkbox]) { display: block; }
-  #lesson-fields fieldset,#lesson-fields .row > label { min-width:0; }
-  #lesson-fields .row > label { max-width:100%; }
-  #lesson-fields .question-publication { margin-block:18px;padding:12px 16px;border:3px solid var(--ink);background:#fff5af;box-shadow:4px 4px var(--ink); }
-  .question-publication legend { background:var(--ink);color:white;padding:4px 8px;font-weight:900; }
-  .question-publication [data-question-publication] { border:2px solid var(--ink);font-weight:900; }
-  .question-publication [data-question-publication="all"] { background:var(--ink);color:white; }
-  .question-publication [data-question-publication="none"] { background:white;color:var(--ink); }
-  .question-publication [data-question-publication]:disabled { opacity:.6;cursor:default; }
-  .question-publication-count { font-weight:900;margin-bottom:4px; }
-  .question-publication progress { display:block;width:min(100%,28rem);height:1rem;accent-color:var(--ink); }
-  #list { display: flex; flex-wrap: wrap; gap: 10px; }
-  #json-editor { margin-block: 14px; }
-  .admin-menu {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin:20px 0}
-  .admin-menu button {display:block;text-align:left;padding:17px;line-height:1.5}
+  .admin-menu {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:20px 0}
+  .admin-menu button {display:block;width:100%;text-align:left;padding:17px;line-height:1.5}
   .admin-menu strong,.admin-menu small {display:block}.admin-menu strong{font-size:20px}.admin-menu small{font-size:14px;margin-top:5px}
+  .admin-menu--lesson {grid-template-columns:minmax(0,1fr)}
+  .admin-menu--lesson button {display:flex;align-items:center;gap:clamp(12px,2vw,24px);min-height:clamp(112px,16vw,150px);padding:clamp(18px,3vw,28px)}
+  .admin-menu--lesson strong {font-size:clamp(24px,3.4vw,34px);line-height:1.25}
+  .admin-menu--lesson small {font-size:clamp(15px,1.8vw,18px)}
+  .admin-menu-icon {flex:none;display:grid;place-items:center;inline-size:clamp(56px,7vw,76px);block-size:clamp(56px,7vw,76px);background:var(--ink);color:white;font-size:clamp(26px,3.4vw,36px)}
   .admin-purpose {border:2px solid var(--ink);padding:clamp(12px,2vw,20px);margin-block:16px;background:white}
   .admin-purpose h2 {font-size:clamp(1.2rem,3vw,1.7rem)}
-  .admin-menu .admin-number {display:block;font-size:.85rem;letter-spacing:.08em}
+  .admin-purpose > p:last-child {margin-bottom:0}
   .admin-top button[data-tone],.admin-top label[data-tone] {background:var(--action,#eee);color:var(--ink)}
   .admin-top [data-tone="primary"] {--action:#ffe500}
   .admin-top [data-tone="select"] {--action:#bff5ff}
@@ -31,11 +19,25 @@
   .admin-top [data-tone="save"] {--action:#c9f1c2}
   .admin-top [data-tone="danger"] {--action:#ffc6bd}
   .admin-top button[data-tone]:hover:not(:disabled) {box-shadow:1px 1px var(--ink);transform:translate(1px,1px)}
-  .author-step {margin:18px 0;padding-bottom:16px;border-bottom:2px solid #ddd}
-  .author-step h3 {font-size:20px}.author-step h3 span{background:#151515;color:white;font:bold 15px Arial;padding:4px 8px;margin-right:8px;display:inline-block}
-  .admin-top .panel[hidden],.admin-top [data-screen][hidden]{display:none}
+  .admin-top .panel[hidden],.admin-top [data-screen][hidden],.admin-top .release-sync[hidden]{display:none}
   .admin-top input,.admin-top select {max-width:100%}.admin-top #message:not(:empty){padding:10px 14px;border-left:4px solid;background:#e6faff}
   .admin-top code{overflow-wrap:anywhere}
+  .admin-step {display:flex;align-items:center;gap:10px;font-size:clamp(1.1rem,2.4vw,1.4rem);margin-top:1.4rem}
+  .admin-step .step-label {margin:0}
+  .release-sync {margin-block:12px;padding:12px 16px;border:3px solid var(--ink);background:#fff5af;box-shadow:4px 4px var(--ink)}
+  .release-sync p {margin-bottom:.5rem}
+  .lesson-launcher h3 {display:flex;align-items:center;gap:10px;font-size:clamp(1.1rem,2.4vw,1.4rem);margin-top:1.2rem}
+  .lesson-exams {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-block:10px 18px}
+  .lesson-exams button {display:block;width:100%;min-height:72px;text-align:left;background:white;line-height:1.4}
+  .lesson-exams button[aria-pressed="true"] {background:#bff5ff;outline:3px solid var(--ink);outline-offset:-7px}
+  .lesson-exams small {display:block;font-weight:700;margin-top:4px}
+  .lesson-slide-choices {list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:10px}
+  .lesson-slide-choices button {display:flex;align-items:center;gap:14px;width:100%;min-height:72px;text-align:left;font-size:clamp(17px,2vw,21px);line-height:1.35}
+  .lesson-slide-choices button::before {content:"▶";flex:none;display:grid;place-items:center;inline-size:2.2em;block-size:2.2em;background:var(--ink);color:white;font-size:.9em}
+  .lesson-slide-choices small {display:block;font-size:14px;font-weight:700;margin-top:3px}
+  .lesson-local {border:2px dashed var(--ink);padding:10px 14px;background:#fffdf3}
+  .lesson-local h4 {margin:0 0 4px}
+  .lesson-badge {display:inline-block;border:2px solid var(--ink);background:white;padding:0 6px;margin-inline-end:6px;font-size:13px}
   .slide-registry {overflow-wrap:anywhere}
   .slide-registry input:not([type=checkbox]),.slide-registry select {display:block;width:min(100%,32rem)}
   .slide-registry label {margin-block:.45rem}
@@ -45,233 +47,88 @@
   .slide-registry-list small {display:block}
   .slide-registry-preview {margin-block:1rem;border:2px solid var(--ink);padding:clamp(8px,2vw,16px)}
   .slide-registry-preview iframe {display:block;width:100%;height:min(70vh,40rem);min-height:18rem;border:1px solid var(--ink)}
-  .slide-presentation {width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff}
+  .slide-public-notice {margin-block:12px;padding:10px 14px;border-inline-start:6px solid #951044;background:#ffe8f1}
+  .slide-public-notice p {margin:0 0 .4rem}
+  .slide-public-notice strong {color:#951044}
+  .slide-presentation {inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff}
+  .slide-presentation::backdrop {background:#151515}
   .slide-presentation[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
-  .slide-presentation .row {justify-content:space-between;margin:0;padding:4px 12px;border-bottom:2px solid var(--ink)}
+  .slide-presentation-bar {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:0;padding:4px 10px;border-bottom:2px solid var(--ink);background:white}
+  .slide-presentation-bar strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 12rem}
+  .slide-presentation-bar .row {margin:0;gap:6px;flex-wrap:wrap}
+  .slide-presentation-bar button {min-height:44px;padding:6px 12px;box-shadow:2px 2px var(--ink)}
+  .slide-presentation-bar button[hidden] {display:none}
   .slide-presentation iframe {display:block;width:100%;height:100%;border:0}
+  #slide-presentation-content {min-height:0}
+  body:has(.slide-presentation[open]) {overflow:hidden}
+  .release-overview {list-style:none;padding:0;display:grid;gap:10px;margin-block:10px}
+  .release-overview > li {border:2px solid var(--ink);padding:10px 14px;background:white}
+  .release-overview ul {margin:.3rem 0 0;padding-inline-start:1.2em}
+  .release-state {display:inline-block;border:2px solid var(--ink);padding:0 6px;margin-inline-end:6px;font-size:13px;font-weight:900;background:#eee}
+  .release-state[data-state="ready"] {background:#c9f1c2}
+  .release-state[data-state="change"] {background:#fff5af}
+  .release-state[data-state="stop"] {background:#ffc6bd}
   .release-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0}
   .admin-top pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8f8f8;border-left:4px solid;padding:12px}
   #open-repository[hidden]{display:none}#repo-form input{display:block;width:min(100%,34rem)}#repo-form label{margin-top:10px}
   .release-options article{border:3px solid var(--ink);padding:clamp(14px,2vw,22px);box-shadow:4px 4px var(--ink);background:#e5fbff}
   .release-options article+article{background:#fff5af}.release-options dt{font-size:14px;font-weight:700}.release-options dd{margin:0 0 10px;font-size:clamp(18px,2vw,24px);font-weight:900}.release-options dd small{font-size:14px}.release-options pre{background:white}.release-options mark{font-weight:800;background:#ffed77}
-  #visit-student[hidden]{display:none} #release-title~ol li{margin-block:8px}
+  #visit-student[hidden]{display:none}
   .release-options article{--place:#005d73;display:flex;flex-direction:column;min-width:0}.release-options article+article{--place:#785000}
   .release-options h3{font-size:clamp(20px,2vw,25px)}.release-options mark{display:inline-block;background:#fff;border:2px solid var(--place);color:var(--place);padding:0 5px}
   .release-options .upload-callout{font-size:clamp(18px,2vw,22px);font-weight:900;margin-top:auto}
   .cloud-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;list-style:none;padding:0;margin:18px 4px 22px 0}
   .cloud-steps li{display:flex;flex-direction:column;min-width:0;padding:16px;background:#fff5af;border:3px solid var(--ink);box-shadow:4px 4px var(--ink)}
   .cloud-steps li:nth-child(2){background:#bff5ff}.cloud-steps li:nth-child(3){background:#ffd2e8}
-  .cloud-steps h3{display:flex;align-items:center;gap:8px;font-size:clamp(18px,2vw,22px);margin:0}
+  .cloud-steps h3,.cloud-steps h4{display:flex;align-items:center;gap:8px;font-size:clamp(18px,2vw,22px);margin:0 0 .5rem}
   .cloud-step-number{display:inline-grid;place-items:center;min-width:2rem;height:2rem;background:var(--ink);color:white;font-size:1.25rem}
   .cloud-steps .button{align-self:flex-start;margin-top:auto}.cloud-steps pre{margin:0 0 12px;background:#fff;color:var(--ink)}
-  .classroom-screen {--classroom-focus:#e5faff;--classroom-ask:#fff4a6;--classroom-check:#ffd2e8}
-  .classroom-controls {margin-block:12px}
-  .classroom-track,.classroom-pickers {display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-block:12px}
-  .classroom-controls label,.classroom-pickers label {min-width:0}
-  .classroom-pickers label {flex:1 1 12rem;max-inline-size:100%}
-  .classroom-pickers select,.classroom-controls select {display:block;inline-size:100%;min-inline-size:0}
-  .classroom-layout {display:grid;gap:16px;align-items:start}
-  .classroom-layout[data-layout="split"] {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
-  .classroom-layout[data-layout="stack"],.classroom-layout[data-layout="full"] {grid-template-columns:minmax(0,1fr)}
-  .classroom-layout[data-layout="full"] .classroom-main {order:-1}
-  .classroom-references,.classroom-main,.classroom-conditions {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
-  .classroom-box,.classroom-model,.classroom-teacher-notes {border:2px solid var(--ink);padding:12px 16px;background:white;overflow-wrap:anywhere}
-  .classroom-layout > *, .classroom-layout .classroom-box, .classroom-layout li,
-  .classroom-layout .row > *, .classroom-pdf-tools > * {min-inline-size:0;max-inline-size:100%}
-  .classroom-screen button,.classroom-screen summary {white-space:normal;overflow-wrap:anywhere;max-inline-size:100%}
-  .classroom-focus {background:var(--classroom-focus)}
-  .classroom-ask {background:var(--classroom-ask)}
-  .classroom-check,.classroom-reveal {background:var(--classroom-check)}
-  .classroom-box h3,.classroom-box h4 {margin-top:0}
-  .classroom-marker {display:inline-block;min-width:1.7em;padding:0 5px;border:2px solid var(--ink);font-weight:800;text-align:center}
-  .classroom-location {display:block}
-  .classroom-projection ul {padding-inline-start:1.25em}
-  .classroom-projection [data-collected="true"] {border-inline-start:4px solid var(--ink);padding-inline-start:8px}
-  .classroom-projection figure {margin-inline:0}
-  .classroom-teacher-notes,.classroom-kit {margin-top:16px}
-  .classroom-model input {max-width:100%}
-  .classroom-pdf {min-width:0}
-  .classroom-pdf-tools,.classroom-pdf-coordinates {display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-block:8px}
-  .classroom-pdf [hidden] {display:none}
-  .classroom-pdf-preparation {border:2px solid var(--ink);padding:8px 10px;background:#fff;margin-block:10px;overflow-wrap:anywhere}
-  .classroom-pdf-long-field,.classroom-pdf-selection,.classroom-pdf-display {flex:1 0 100%;min-inline-size:0;max-inline-size:100%}
-  .classroom-pdf-selection {margin-block:0 .25rem;font-size:.95em;overflow-wrap:anywhere}
-  .classroom-pdf-display {margin:0}
-  .classroom-pdf input,.classroom-pdf select {display:block;min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
-  .classroom-pdf-long-field input,.classroom-pdf-long-field select {inline-size:100%}
-  .classroom-pdf-editor .row > label,.classroom-pdf-display > label {flex:1 1 7.5rem;min-inline-size:0;max-inline-size:100%}
-  .classroom-pdf-display select {inline-size:100%}
-  .classroom-pdf-stage {border:2px solid var(--ink);background:#fff;min-width:0;overflow:auto}
-  .classroom-pdf-sheet {position:relative;line-height:0;max-width:100%}
-  .classroom-pdf-sheet canvas {display:block;max-width:100%;height:auto}
-  .classroom-pdf-layer {position:absolute;inset:0}
-  .classroom-marker,.classroom-pdf-rect {--tone:#ffed77;--tint:#ffed7750}
-  .classroom-marker[data-tone="1"],.classroom-pdf-rect[data-tone="1"] {--tone:#94eaff;--tint:#94eaff50}
-  .classroom-marker[data-tone="2"],.classroom-pdf-rect[data-tone="2"] {--tone:#ffb9da;--tint:#ffb9da50}
-  .classroom-marker[data-tone="3"],.classroom-pdf-rect[data-tone="3"] {--tone:#b7ef9f;--tint:#b7ef9f50}
-  .classroom-marker {background:var(--tone)}
-  .classroom-pdf-rect {position:absolute;box-sizing:border-box;border:2px solid var(--ink);outline:2px solid var(--tone);background:var(--tint);line-height:1.3;pointer-events:none}
-  .classroom-pdf-rect[data-kind="active"] {outline-width:4px}
-  .classroom-layout:has(.classroom-pdf-wide) {grid-template-columns:minmax(0,1fr)}
-  .classroom-pdf-editor {border:2px solid var(--ink);background:var(--classroom-ask);margin-block:12px;padding:10px}
-  .classroom-pdf-coordinates input {width:7rem}
-  .classroom-preparation,.classroom-wizard-step,.classroom-step-body,.classroom-pdf-load,.classroom-pdf-check,
-  .classroom-pdf-source-row,.classroom-pdf-presentation,.classroom-pdf-snippets,.classroom-pdf-snippet {min-inline-size:0;overflow-wrap:anywhere}
-  .classroom-wizard {list-style:none;padding:0;display:grid;gap:10px}
-  .classroom-wizard-step {border:2px solid var(--ink);background:white;padding:12px}
-  .classroom-wizard-step[data-state="active"] {background:#fff9cc;box-shadow:4px 4px var(--ink)}
-  .classroom-wizard-step[data-state="complete"] {border-inline-start:7px solid #39834b}
-  .classroom-step-heading {font-weight:900}
-  .classroom-step-heading button {text-align:start;inline-size:100%;display:flex;gap:.65em;flex-wrap:wrap;align-items:center}
-  .classroom-step-number {background:var(--ink);color:white;padding:.15em .45em;white-space:nowrap}
-  .classroom-step-state {border:1px solid var(--ink);background:white;padding:0 .4em}
-  .classroom-wizard-step[data-state="complete"] .classroom-step-state {background:#c9f1c2}
-  .classroom-preparation-heading {display:flex;flex-wrap:wrap;gap:10px;align-items:start;justify-content:space-between}
-  .classroom-step-summary {overflow-wrap:anywhere}
-  .classroom-file-control {display:block;border:2px solid var(--ink);padding:8px}
-  .classroom-step-body label {display:block;min-inline-size:0}
-  .classroom-step-body input[type=file],.classroom-step-body select {display:block;inline-size:100%;max-inline-size:100%}
-  .classroom-screen input[type=file]::file-selector-button {font:inherit;font-weight:800;background:#bff5ff;border:2px solid var(--ink);padding:.35em .6em;cursor:pointer;max-inline-size:100%;white-space:normal}
-  .classroom-pdf-source-row,.classroom-pdf-adjust {border:2px solid var(--ink);background:white;padding:10px;margin-block:8px}
-  .classroom-pdf-projection-tools {display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-block:8px}
-  .classroom-pdf-projection-tools > * {min-inline-size:0;max-inline-size:100%}
-  .classroom-pdf-projection-tools select {inline-size:100%}
-  .classroom-pdf-snippets {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .classroom-pdf-snippets[data-count="2"][data-layout="auto"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
-  .classroom-pdf-snippets[data-layout="stack"] {grid-template-columns:minmax(0,1fr)}
-  .classroom-pdf-snippet {margin:0;border:2px solid var(--ink);background:white}
-  .classroom-pdf-snippet figcaption {padding:4px 8px;font-size:.82em}
-  .classroom-pdf-caption {display:flex;flex-wrap:wrap;align-items:center;gap:.4em}
-  .classroom-pdf-presentation .classroom-pdf-rect {border:1px solid #262626;outline:2px solid var(--tone);background:color-mix(in srgb,var(--tone) 15%,transparent)}
-  .classroom-pdf-snippet canvas {display:block;inline-size:100%;block-size:auto}
-  body:has([data-classroom-projecting]) {overflow:hidden}
-  .admin-top[data-classroom-projecting] > :not(.classroom-screen),.admin-top[data-classroom-projecting] .classroom-screen > h2 {visibility:hidden}
-  .classroom-presentation {
-    position:fixed;inset:0;z-index:100;background:var(--paper);color:var(--ink);
-    display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
-    font-size:clamp(1.05rem,1.5vw,1.65rem);line-height:1.5;text-align:start;
-  }
-  .classroom-presentation[hidden],.classroom-preparation[hidden],.classroom-wizard [hidden],
-  .classroom-presentation [hidden],.classroom-pdf-load [hidden],.classroom-pdf-check [hidden] {display:none}
-  .classroom-slide-header,.classroom-slide-footer {padding:clamp(8px,1.3vw,18px) clamp(12px,3vw,48px);background:#fff}
-  .classroom-slide-header {border-bottom:3px solid var(--ink);max-block-size:26dvh;overflow:auto}
-  .classroom-slide-header h2 {font-size:clamp(1.4rem,2.5vw,2.5rem);margin:0;overflow-wrap:anywhere}
-  .classroom-slide-header p {margin:0;overflow-wrap:anywhere}
-  .classroom-slide-header {display:flex;flex-wrap:wrap;gap:.5em 1.2em;align-items:end;justify-content:space-between}
-  .classroom-slide-scroll {overflow:auto;min-block-size:0;overscroll-behavior:contain;padding:clamp(12px,2vw,32px) clamp(12px,3vw,48px)}
-  .classroom-slide-body > * {min-inline-size:0}
-  .classroom-slide-body[data-layout="split"] {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .classroom-slide-body[data-layout="split"]:has(.classroom-pdf-wide) {grid-template-columns:minmax(0,1fr)}
-  .classroom-slide-prompt {margin-block-end:16px}
-  .classroom-slide-prompt p {font-size:clamp(1.5rem,2.8vw,2.8rem);line-height:1.35;font-weight:900;margin:0}
-  .classroom-slide-body .classroom-box {padding:clamp(10px,1.4vw,22px)}
-  .classroom-slide-body h4,.classroom-slide-body h5 {font-size:1.1em;margin-block:0 .45em}
-  .classroom-slide-body pre {font:inherit;line-height:1.5}
-  .classroom-slide-body .classroom-model table {width:100%;table-layout:fixed;overflow-wrap:anywhere}
-  .classroom-slide-body .classroom-model meter {max-inline-size:100%}
-  .classroom-slide-body .classroom-model button[type="reset"] {background:#eee}
-  .classroom-slide-body .classroom-conditions {display:flex;flex-wrap:wrap;gap:.55em;list-style:none;padding:0;margin:0}
-  .classroom-condition {background:#f6fcff;border:1px solid var(--ink);padding:.25em .55em;max-inline-size:100%}
-  .classroom-anchor-notes,.classroom-history {margin-block-start:.5em}
-  .classroom-history summary .classroom-marker {margin-inline:.15em}
-  .classroom-takeaway {font-weight:900}
-  .classroom-visual {background:white;border:2px solid var(--ink);padding:.65em;margin-block:.6em;min-inline-size:0;overflow-wrap:anywhere}
-  .classroom-visual-caption {font-weight:900;margin-block-end:.45em}
-  .classroom-visual-bit-row {margin-block:.55em}
-  .classroom-visual-bits {display:flex;flex-wrap:wrap;gap:.24em;font-family:monospace;font-size:1.2em}
-  .classroom-visual-bit-group {display:inline-flex;flex-wrap:wrap;gap:.1em;align-items:center;padding:.18em .32em;border:2px solid var(--ink);background:#f4f4f4}
-  .classroom-visual-bit-group[data-tone="0"],.classroom-visual-runs [data-tone="0"] {background:#fff4a6}
-  .classroom-visual-bit-group[data-tone="1"],.classroom-visual-runs [data-tone="1"] {background:#bff5ff}
-  .classroom-visual-bit-group[data-tone="2"],.classroom-visual-runs [data-tone="2"] {background:#ffd2e8}
-  .classroom-visual-bit-group[data-tone="3"],.classroom-visual-runs [data-tone="3"] {background:#d3f1c8}
-  .classroom-visual .classroom-visual-flow,.classroom-visual .classroom-visual-runs {list-style:none;padding:0;margin:.4em 0}
-  .classroom-visual-flow {display:grid;gap:1.45em}
-  .classroom-visual-flow li {position:relative}
-  .classroom-visual-flow li+li::before {content:"↓";position:absolute;inset-block-end:100%;inset-inline-start:.55em;font-weight:900}
-  .classroom-visual-flow li p {margin:0}
-  .classroom-visual-runs {display:flex;flex-wrap:wrap;gap:.55em;align-items:center}
-  .classroom-visual-flow li,.classroom-visual-runs li {max-inline-size:100%;border:2px solid var(--ink);padding:.3em .55em;background:#fffdf3}
-  .classroom-visual-runs li small {display:block}
-  .classroom-visual-range {padding-block:.4em}
-  .classroom-visual-track {position:relative;margin:.5em .8em;min-block-size:1.25em;border:2px solid var(--ink);background:#bff5ff}
-  .classroom-visual-tick {position:absolute;inset-block-start:50%;display:grid;place-items:center;inline-size:1.5em;block-size:1.5em;border-radius:50%;color:white;background:var(--ink);transform:translate(-50%,-50%)}
-  .classroom-visual-range-ends {display:flex;justify-content:space-between;gap:.8em}
-  .classroom-visual-points,.classroom-visual-compare {max-inline-size:100%}
-  .classroom-visual-compare table {inline-size:100%;overflow-wrap:anywhere}
-  .classroom-visual-compare td,.classroom-visual-compare th {padding:.2em .4em;text-align:start}
-  .classroom-visual-compare meter {max-inline-size:100%}
-  .classroom-slide-footer {border-top:3px solid var(--ink);display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-block-size:32dvh;overflow:auto}
-  .classroom-slide-footer > * {min-inline-size:0;max-inline-size:100%}
-  .classroom-slide-actions,.classroom-slide-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .classroom-slide-footer [role="status"]:empty {display:none}
-  .classroom-theme-picker {border-top:2px solid var(--ink);background:#fff;padding:5px clamp(12px,3vw,48px);max-block-size:30vh;overflow:auto}
-  .classroom-theme-picker select {max-inline-size:100%}
-  @media (max-width:960px){
-    .classroom-layout[data-layout="split"],.classroom-slide-body[data-layout="split"]{grid-template-columns:minmax(0,1fr)}
-  }
-  @media (max-width:480px){
-    .classroom-screen {padding:12px}
-    .classroom-box,.classroom-model,.classroom-teacher-notes {padding:10px}
-    .classroom-pickers label {flex-basis:100%}
-    .classroom-pdf-snippets[data-count="2"][data-layout="auto"] {grid-template-columns:minmax(0,1fr)}
-  }
+  .admin-top details{margin-block:12px}
 </style>
 <main class="wrap sub admin-top" hidden>
-<script type="application/json" id="author-kit">{"prompt":"# 教材JSON作成用プロンプト\n\nあなたは高校「情報Ⅰ」の試験後の解き直しを設計する教員です。受け取った次の資料を使用し、学習LABの管理画面に取り込める教材単体のJSONを出してください。試験が属する年度を `year` に整数で入力し、`category` は外部試験なら「模試」、授業内の共通テスト模擬問題なら「模擬試験」、中間・期末なら「定期考査」にします。分野は大問の `topic` に記録します。\n\n- 問題用紙\n- 正解・解説\n- 小問別分析データ\n\n教員が利用条件を確認した資料の範囲で作業してください。問題原文、図、公式解説、正解一覧、氏名、学校名、個人成績をJSONに含めないでください。元資料の参照は問題番号、解答記号、冊子ページで示します。\n\n1. 大問・小問・解答欄を照合します。冊子にa・b・cがあれば尊重し、必要な知識や思考手順が異なる部分はAI伴走用の子配列 `coachUnits` に分けます。各単位に `label`（例「問1a」）、`symbols`（例「ア・イ」）、`pages`、`goal`（テーマ）、`first` を設定します。解答記号はすべて列挙します。複数欄が同じ判断を構成する完答・順不同・多桁は一つにまとめ、前の結果を用いる場合は `dependency` に関連と戻り方を記します。子配列を省いた小問は、小問全体を一学習単位として扱います。図表、盤面とコードの字下げはページ画像でも確認します。\n2. 表の見出し、凡例、対象と単位を確認し、平均得点率と正答率を区別します。配点、複数欄の単位、割合の内部値を確認します。未取得はnullにします。集計値や復習優先度は教員用の参考とし、生徒向けの文章や伴走プロンプトに含めません。\n3. AI伴走のメモは、生徒が手掛かりから解き方を見つけるために使います。各返信は今必要な思考一段階と質問一つまでとし、本人が説明できる段階は省けるように書きます。\n   - `first` は「この問題は何を求めていますか？」のように、目標を本人の言葉で聞く一問にします。初手には正解、解答番号、途中結果、完成コード、完成した解法を含めず、具体的な操作や着目箇所も先取りしません。\n   - 設定・条件の独自要約を `context`、必要な基礎知識を `foundation`、手掛かりを探す位置を `focus`、図表やコードの読み取り方を `reading` に記述します。本文・会話・図表のどこから情報を取り出せるかを本人が指し、条件を自分で要約できるようにします。資料の原文、図、コード、選択肢を写さず、実際の値や分岐が必要なら冊子で確かめさせます。\n   - `reasoning` に、手掛かりから何を数える・比べる・変換する・順に追うと判断できるか、その理由をどう聞くかを記述します。手順を一括で示さず、事例比較では共通条件・相違点・変えて試す条件・求める結果を分けます。計算・処理では現在の条件と値、成否の理由、次の処理、結果が確定する箇所を一つずつ追えるようにします。選択肢では語句や数値を一つ選ばせ、根拠に照らして残す・除く理由を聞きます。「必ず」「すべて」などの記述は、独自の具体例や反例で考えさせます。\n   - `misconception` には根拠がずれそうな段階を仮説として書き、`hints` は場所を少しずつ絞る手掛かりにします。同じ問いを繰り返さず、小さな独自例や反例では先に予想を聞きます。複数の手掛かりや実質的な正解を一度に示すヒントを作らないでください。\n   - `check` では、答えが合っていても本人の根拠を聞き、条件を変えた独自例で考え方が使えるかを確かめます。`reflection` では、手掛かり、操作を選んだ理由、選択肢を残す・除く理由、次の問題への使い方を本人の言葉で振り返らせます。該当するSTEP3「確認・類題演習」があれば、対話後に自分の力で取り組めるよう案内します。\n   - 図表やコードが不可欠なら `materialsRequired` を `true` にし、参照ページと手元で確認する箇所を `materialsNote` に記述します。無断添付や転記を求めず、確認できない値は推測せず、独自の小例へ切り替えるよう指示します。\n   - ブラウザー版Geminiをログインなしで利用できる環境を想定し、テキストのやり取りだけで進められるようにします。ログインやファイル添付が必須の機能を使わせず、端末や利用条件による利用可否を断定しません。\n4. 生徒にはSTEP1「AI伴走型やり直し」（`first` など）、STEP2「解説Webアプリ」（`lab`）、STEP3「確認・類題演習」（`exercises`）を案内します。どのSTEPからでも取り組めます。体験で理解が深まる設問だけ、操作で結果が変わる教材を選び、試行錯誤を促します。盤面デモ、表と予想ステップ、または教員が確認したHTTPSリンクを設定できます。類題は独自の状況や数値を使い、理由を説明してから成果を確認できるよう選択肢・正解の0始まりの添字・解説を付けます。用意できない活動のキーは省きます。\n5. 添付の「新規教材JSONサンプル.json」と「教材JSONスキーマ.json」（単体教材がルート）に準拠します。IDは半角小文字の英数字とハイフンです。教材・小問とも確認・権利・公開フラグは初回すべてfalseです。キー重複や欠損、配点の合計、参照ページ、類題の判定を確認してからJSONだけを返してください。\n\n\n## 出力前の照合\n\n- 依頼で選択された活動だけを作成してください。教材名・年度・種類は依頼どおりに設定します。実施時期など根拠のない必須情報は教員に質問してください。IDはサンプルを流用せず、新試験固有のものを付けます。各伴走単位に安定した `coachId` を付け、同一教材内では一意にします。更新時は既存IDを引き継ぎます。\n- 教材単体のオブジェクトをUTF-8のJSONとして返します。カタログの `version/settings/lessons` で包まないでください。教材の `approved/rightsApproved/published` と全小問の `approved` は false です。各単位の情報は公式解説と照合し、未確認の回答を創作しません。\n- 従来の小問全体の類題は `practice` に独自の問い・2個以上の選択肢・0始まりの正解位置・理由・ヒントを記述します。元の問題の解答をそのまま類題にしないでください。\n- 複数の体験教材は小問の `labUnits` に登録します。操作で理解が深まる設問だけを選びます。単純な計算や用語問題には不要です。URLを架空生成しないでください。外部教材は教員確認済みのHTTPSだけです。\n- 組み込みの体験は `type: \"experiment\"` とし、スキーマにあるモデルを使用します。必須の title、intro、prompt、focus と、異なる条件の cases を2件以上用意します。各条件は label と整数配列 values です。数値結果のモデルでは choices を省き、文字列結果の場合は実装が返す全結果を choices に含めます。未対応のモデルや実行コードをJSONに追加しません。\n- 推奨モデルの条件：placement は0～8の出目列（2～12個）。neighbor / visibility は [9マスの穴ビットマスク, 基準x, 基準y]（座標0～2、基準は空き）。packet は [本体バイト数, 1包の本体上限, ヘッダー量, フッター量]。hub は [Aの総口数, Aの使用口数, Bの総口数, 接続本数]（接続の両端を確保）。parity は [作表の種, 反転位置]（各0～5）。transaction は [0～2の停止条件]、choices は「旧版」「新版」。scatter は0～10の座標をx,y順に4～12点、choices は「正の傾向」「負の傾向」「向きなし」です。\n- 単体スキーマ、管理画面の検証、プレビューで確認できる形にします。解答欄の漏れ、重複したID、選択肢の範囲外、必要資料の案内漏れを確認してください。\n- AI伴走の `first` と段階別ヒントを読み直し、答えや選ぶ操作を先回りせず、本人が冊子の手掛かりから理由を考えられるかを確認してください。\n- `slides` は教員画面で完成済みのHTMLを登録する項目です。この教材JSONでは省略してください。\n\n## STEP3の独立演習\n\n小問の exercises 配列に、安定した id と同じ小問の学習単位の coachId を持つ独自問題を登録する。level は基礎確認1、類題演習2、応用する実践演習3。全単位を照合し、分析に基づいて段階を選ぶ。prompt、options、0始まりの正答位置 answer、答えを明かさない hint、根拠を説明する explanation を記述する。画面は理由を尋ねるが記述内容は自動採点しない。必要なら table（先頭行が見出しの同じ列数の二次元文字列配列）、plot（表が「点名・横軸・縦軸」の3列で値が数値なら true で散布図も表示）、code（改行とインデントを保存）、labModel（関連する登録済み実験の model）を加える。原資料を転載せず、全選択肢と正解を図表・手計算・トレースで検証する。既存の practice と exercises を保ち、編集時は id を変更しない。\n","schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"情報Ⅰ 学習LAB 教材単体","$ref":"#/$defs/lesson","$defs":{"lesson":{"type":"object","required":["id","year","date","category","order","title","summary","groups"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"},"year":{"type":"integer"},"date":{"type":"string","minLength":1},"category":{"enum":["模試","模擬試験","定期考査"]},"order":{"type":"number"},"title":{"type":"string","minLength":1},"summary":{"type":"string","minLength":1},"updated":{"type":"string","minLength":1},"rules":{"type":"string","minLength":1},"approved":{"type":"boolean"},"rightsApproved":{"type":"boolean"},"published":{"type":"boolean"},"slides":{"type":"array","description":"教員が登録した完成HTML。公開カタログには確認済みのスライドの id、title、html が入ります。","items":{"$ref":"#/$defs/slide"}},"groups":{"type":"array","items":{"$ref":"#/$defs/group"}}}},"slide":{"type":"object","required":["id","title","html"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"},"title":{"type":"string","minLength":1},"html":{"type":"string","minLength":1,"description":"UTF-8で16 MiB以内の単体HTML。内蔵スクリプトやページ内リンクに対応し、公開ファイルは隔離して表示します。外部ファイルを参照するHTMLは登録できません。"},"approved":{"type":"boolean"},"rightsApproved":{"type":"boolean"},"published":{"type":"boolean"}}},"group":{"type":"object","required":["label","topic","questions"],"properties":{"label":{"type":"string","minLength":1},"topic":{"type":"string","minLength":1},"rules":{"type":"string","minLength":1},"questions":{"type":"array","items":{"$ref":"#/$defs/question"}}}},"question":{"type":"object","required":["label","symbols","pages","goal"],"properties":{"label":{"type":"string","minLength":1},"symbols":{"type":"string","minLength":1},"pages":{"type":"string","minLength":1},"goal":{"type":"string","minLength":1},"points":{"anyOf":[{"type":"number","minimum":0},{"type":"null"}]},"approved":{"type":"boolean"},"priority":{"type":"string","minLength":1},"focus":{"type":"string","minLength":1},"first":{"type":"string","minLength":1},"misconception":{"type":"string","minLength":1},"hints":{"type":"array","items":{"type":"string","minLength":1}},"check":{"type":"string","minLength":1},"reflection":{"type":"string","minLength":1},"metrics":{"$ref":"#/$defs/metrics"},"lab":{"$ref":"#/$defs/lab"},"practice":{"$ref":"#/$defs/practice"},"priorityBasis":{"type":"string","minLength":1},"comparison":{"enum":["全国でも難しい","校内で優先して復習"]},"context":{"type":"string","minLength":1},"foundation":{"type":"string","minLength":1},"reading":{"type":"string","minLength":1},"reasoning":{"type":"string","minLength":1},"materialsNote":{"type":"string","minLength":1},"materialsRequired":{"type":"boolean"},"dependency":{"type":"string","minLength":1},"coachUnits":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/coachUnit"}},"coachId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"labUnits":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/lab"}},"exercises":{"type":"array","items":{"$ref":"#/$defs/unitExercise"}}},"if":{"required":["materialsRequired"],"properties":{"materialsRequired":{"const":true}}},"then":{"required":["materialsNote"]}},"metrics":{"type":"object","required":["kind","national","school","approved"],"properties":{"kind":{"enum":["平均得点率","正答率"]},"national":{"$ref":"#/$defs/rate"},"school":{"$ref":"#/$defs/rate"},"approved":{"type":"boolean"},"source":{"type":"string","minLength":1},"population":{"type":"string","minLength":1}},"if":{"properties":{"approved":{"const":true}}},"then":{"required":["source","population"]}},"rate":{"anyOf":[{"type":"number","minimum":0,"maximum":100},{"type":"null"}]},"lab":{"oneOf":[{"type":"object","required":["type"],"properties":{"type":{"const":"board"}}},{"type":"object","required":["type","url"],"properties":{"type":{"const":"link"},"url":{"type":"string","pattern":"^https://"}}},{"type":"object","required":["type","title","intro","columns","rows","steps"],"properties":{"type":{"const":"prediction"},"title":{"type":"string","minLength":1},"intro":{"type":"string","minLength":1},"columns":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"rows":{"type":"array","minItems":1,"items":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}}},"steps":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/practice"}}}},{"type":"object","required":["type","model","title","intro","prompt","focus","cases"],"properties":{"type":{"const":"experiment"},"model":{"enum":["transaction","parity","pc","signature","pixels","subnet","hub","packet","placement","coordinate","neighbor","visibility","rate","dataQuality","scatter","cause"]},"title":{"type":"string","minLength":1},"intro":{"type":"string","minLength":1},"prompt":{"type":"string","minLength":1},"focus":{"type":"string","minLength":1},"choices":{"type":"array","minItems":2,"uniqueItems":true,"items":{"type":"string","minLength":1}},"cases":{"type":"array","minItems":2,"items":{"type":"object","required":["label","values"],"properties":{"label":{"type":"string","minLength":1},"values":{"type":"array","minItems":1,"items":{"type":"integer"}}}}}}}]},"practice":{"type":"object","required":["prompt","options","answer","explanation"],"properties":{"prompt":{"type":"string","minLength":1},"options":{"type":"array","items":{"type":"string","minLength":1},"minItems":2},"answer":{"type":"integer","minimum":0},"explanation":{"type":"string","minLength":1},"hint":{"type":"string","minLength":1}}},"coachUnit":{"type":"object","required":["label","symbols","pages","goal","first"],"properties":{"label":{"type":"string","minLength":1},"symbols":{"type":"string","minLength":1},"pages":{"type":"string","minLength":1},"goal":{"type":"string","minLength":1},"first":{"type":"string","minLength":1},"context":{"type":"string","minLength":1},"foundation":{"type":"string","minLength":1},"reading":{"type":"string","minLength":1},"reasoning":{"type":"string","minLength":1},"focus":{"type":"string","minLength":1},"misconception":{"type":"string","minLength":1},"hints":{"type":"array","items":{"type":"string","minLength":1}},"check":{"type":"string","minLength":1},"reflection":{"type":"string","minLength":1},"materialsRequired":{"type":"boolean"},"materialsNote":{"type":"string","minLength":1},"dependency":{"type":"string","minLength":1},"coachId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"}},"if":{"required":["materialsRequired"],"properties":{"materialsRequired":{"const":true}}},"then":{"required":["materialsNote"]}},"unitExercise":{"type":"object","allOf":[{"$ref":"#/$defs/practice"}],"required":["id","coachId","level","hint"],"properties":{"id":{"type":"string","minLength":1},"coachId":{"type":"string","minLength":1},"level":{"enum":[1,2,3]},"code":{"type":"string","minLength":1},"table":{"type":"array","minItems":2,"items":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}}},"labModel":{"type":"string","minLength":1},"plot":{"type":"boolean","description":"3列表を散布図でも表示。点名・横軸値・縦軸値の順で、数値の単位は見出しに記載。"}}}}},"sample":{"id":"sample-programming","year":2026,"date":"2026-11","category":"模擬試験","order":1,"title":"配置とカウントの練習","summary":"独自の小規模盤面を使う","groups":[{"label":"練習","topic":"プログラミング","questions":[{"label":"問1","symbols":"ア","pages":"独自教材","points":null,"goal":"同じ位置が選ばれたときの処理を追い、試行と配置成功を区別する","practice":{"prompt":"3×3の盤面は最初すべて空きです。空きマスだけに印を付けます。順にB2、C1、B2、A3が選ばれたとき、試行と配置成功はそれぞれ何回ですか？","options":["試行3回、配置成功3回","試行4回、配置成功4回","試行4回、配置成功3回","試行3回、配置成功4回"],"answer":2,"explanation":"位置を選ぶたびに試行が1増えます。3回目のB2は配置済みなので、印が増えるのは1・2・4回目の試行です。"},"approved":false,"coachUnits":[{"label":"問1","symbols":"ア","pages":"独自教材","goal":"同じ位置が選ばれたときの処理を追い、試行と配置成功を区別する","coachId":"placement-count","first":"盤面の状態をどこまで読み取れましたか？","focus":"冊子の盤面と処理図を見比べ、座標が決まる箇所と盤面が変化する箇所を探す。","misconception":"位置を選んだ回数と値が変わった回数を同じものと捉えているかもしれない。生徒の説明で確かめる。","hints":["座標が決まる箇所を一つ探してもらう。","2×2の独自盤面を示し、同じ位置のカードを連続で引いたとき、2回目の前後でそのマスがどう変化するか尋ねる。成功回数の答えは言わない。","着目している変数を一つ選び、初期値・条件の真偽・更新後の値の列を持つ空の表を使って1行だけ埋めてもらう。"],"check":"本人の根拠がそろったら、同じ位置が続く場合の状態を別の盤面で予想させる。","reflection":"どの条件で迷い、次はどの状態を表にするかを本人の言葉で振り返らせる。","context":"選ばれた位置が空なら印を付ける。すでに印があるときは盤面を変えない。","foundation":"出目の回数と、初めて選ばれた位置の個数を区別する。","reading":"同じ座標が続いたところで盤面を前後比較する。","reasoning":"一回分の出目、配置前の状態、実行した分岐を順に追う。"}],"labUnits":[{"type":"experiment","model":"placement","title":"配置の重複を追う","intro":"各座標を順に読みます。","prompt":"成功は何回でしょう。","focus":"同じ位置で分岐がどう変わるかを観察する。","cases":[{"label":"同じマスが続く","values":[1,1,4,7]},{"label":"離れて重なる","values":[1,4,1,7]}]}],"exercises":[{"id":"placement-retry","coachId":"placement-count","level":2,"prompt":"水やり済みの鉢には水を足しません。A、A、Cの順に訪れたとき、実際に水を足した回数は？ 全鉢は初め未処理です。","options":["1回","2回","3回"],"answer":1,"hint":"同じ鉢に戻った時点の状態を書きましょう。","explanation":"Aの初回とCの初回だけです。2回目のAは水やり済みなので飛ばします。","code":"各 鉢 を順に訪れる:\n    もし 未処理[鉢] なら:\n        水を足す\n        未処理[鉢] ← 偽"}]}]}],"approved":false,"rightsApproved":false,"published":false},"classroom":{"policy":"# 情報Ⅰ 学習LAB 授業用教材作成方針\n\n最初の対象は 2026年度 第1回模擬試験【とうほう】の第2問A・B（教材ID `2026-toho-mock-01`）。同梱サンプルの設問・資料・ページ・解答は授業画面を試すために作成した独自例。\n\n## 答えの見つけ方を授業にする\n\n1. 何を求める設問かを、生徒に言葉で整理させる。\n2. 問題文・図表・選択肢・プログラムの具体的な箇所を示し、着目する理由を問う。\n3. 一つの条件が複数箇所にまたがる場合は、着目箇所を順に確認して情報をまとめる。条件ごとに記号を割り当て、図解・式・表・コードでも同じ記号を使う。\n4. 必要な知識を選んだ理由を示し、判断ごとに発問を挟む。前問の結果を使う場合は、何を前提にするかを明示する。\n5. つまずいたときに戻る箇所と、見直すべき条件を示す。教員が開示を選んだ段階で正解・根拠を示し、類題に応用できる手掛かりを残す。\n\n実教材の根拠は利用条件を確認した公式解説で照合する。操作型教材・図解では判断に必要な条件を動かし、予想と観察を比較する。タイトル、操作の初期値、ヒント、参照図、投影画面の初期表示に正答を出さない。原本・公式解説の転載は避け、参照位置と独自の言葉での説明を用いる。小問別分析は任意とし、確認できない数値は省略する。\n\n## 投影する情報を絞る\n\n一画面で扱う判断は一つにする。短い問いと要点を一つずつ選び、条件は記号とキーワード、比較は必要な数や図で示す。発問の意図、想定する発言、段階ヒント、詳しい説明、照合の根拠は教員用メモに置く。\n\n独自例のIPアドレスでは、192.168.0.0から先頭の192を取り出し、2進数の11000000を先頭3ビットに着目して表1と照合する。クラスと機器数は解答を開示してから示す。ランレングス圧縮では、最初に色分けした区間を見て、後の段階で同じ単位にそろえた変換前後の長さを比べる。\n\n## v1 のデータ契約\n\n| 単位 | 内容 |\n|---|---|\n| ファイル | `kind: classroom-lesson`、`schemaVersion: 1`、`lessonId`、`materialType`、`title`、`sources`、`themes`。公開用カタログとは別ファイルとして教員端末に保管する。 |\n| 教材との対応 | `lessonId` は既存教材IDと一致させる。各テーマは安定した `id` を持ち、`targets` に大問・小問の表示名を、必要な場合に `coachId` を記録する。同じ小問名が別区分にある場合は `partLabel` で区別する。 |\n| テーマ | `objective`、着目箇所 `anchors`、抽出した `conditions`、`knowledge`、順序付き `steps`、`pitfalls`、`transfer` を持つ。前問との関係は任意の `prerequisites` に `target`、持ち越す情報 `carry`、同じファイル内の別テーマを明示する場合は `themeId` を記す。 |\n| 思考段階 | `prompt` は発問、`reasoning` はこの段階で示す考え方。必要な数の段階を設け、`layout` で左右・上下・全幅を選べる。 `representations` は式、図解、表、コードを表示用テキストで表し、その段階の `conditionIds` で条件につなぐ。操作モデルは固定のIDから選ぶ。 |\n| 投影 | 任意の `steps[].projection.prompt` に短い問い、`steps[].projection.takeaway` にその段階の要点を記す。任意の `conditions[].shortLabel` に条件記号と一緒に表示するキーワードを記す。従来のv1データでは省略できる。 |\n| 図解 | 任意の `steps[].visuals` に教材データから描画する図を記す。各図の `conditionIds` は同じ段階の条件IDから選ぶ。形式と記入例はスキーマと同梱サンプルを参照。 |\n| 教員用メモ | 段階ごとの任意の `teacherNotes` に発問の意図 `intention`、想定される答え `anticipated`、追加ヒント `extraHints`、指導上の注意 `cautions`、照合箇所 `citations` を記す。任意の `analysisNotes` にも根拠を確認できる事実だけを書く。 |\n| 解答・出典 | `reveal.answer`、`reveal.rationale` は教員が解答の開示を選んだときに表示する。実教材では `reveal.citation` に公式解説の出典IDと照合位置を記す。出典は教員用メモで扱う。 |\n| 参照資料 | 同じ条件に複数の `anchorIds` を指定できる。着目箇所が複数ページに及ぶ場合は `locations` を使う。各位置に資料の `documentId`、PDF内の1始まりの `pdfPage`、冊子に印刷された `bookPage`、上左原点の正規化矩形 `rects` を記録できる。未確認のページ番号・座標は省略する。 |\n| PDFとの対応 | `sources[].pdfBinding` は任意。教員が位置を確認したPDFのファイル全体を端末内で読み取り、`sha256` に小文字の16進数64桁、`pageCount` に実際の総ページ数を記録する。 |\n\n同梱のJSON Schemaに従って作成する。取込時に、項目の構造、参照ID、前問参照の循環、出典が指す資料の種類、矩形がページ内に収まることを検証する。PDFとの対応が記録済みの場合は `pdfPage` がその総ページ数以内であることも確認する。既存のv1では `pdfBinding` を省略でき、単一参照の `location` も取り込める。新規作成では `locations` を使う。投影に使う参照は問題資料と独自例に限る。教員用JSONは専用の入口で読み込み、教員端末で保管する。\n\n`visuals` は `title` と `kind` を指定し、必要な値を形式に合わせて記す。\n\n| 形式 | 記入する情報 |\n|---|---|\n| `bits` | 行ごとの10進数 `value` とビット幅 `width`。強調する `groups` は左端を0として `start`、`length`、`label` を記す。 |\n| `flow` | 流れ順に並べた `nodes` と、各項目の短い `label`。 |\n| `runs` | 同じ記号が続く区間を示す半角英大文字・数字の `sequence`。 |\n| `range` | 数直線の `min` と `max`、その範囲内に示す `points` の名前と値。 |\n| `compare` | 同じ単位で長さや量を比べる `items` の名前と値。必要に応じて `unit` を記す。 |\n\n## PDFの参照位置と座標\n\nPDF上の座標は、ページ固有の回転を適用した表示範囲（通常はCropBox）の左上を原点とする。左から右を `x`、上から下を `y` とし、位置と幅はページの表示幅、高さと縦位置は表示高で割る。幅と高さは正の値とし、`x + width` と `y + height` は1以内に収める。画面の拡大率、画面上で追加した回転、端末の画素密度は表示時に反映する。書き出す座標は同じページ基準に戻す。\n\n`pdfPage` は表紙なども含むPDFの先頭から数えた物理ページ番号で、`bookPage` は印刷されている表記を文字列で記す。一つの位置に複数の矩形を置ける。別ページの矩形は、別の `locations` 要素に分ける。\n\n試験 → 大問 → 小問 → テーマから授業を開始する。冊子番号と参照メモだけでも授業を進められる。PDF描画には自己配信する **PDF.js 6.5.438（Apache-2.0）** を使い、ブラウザーのメモリーでPDFと矩形を表示する。\n\n## PDFを照合して引き継ぐ\n\n1. 教員が利用条件を確認したPDFを端末から選び、対象資料に割り当てる。初回は問題や図表、物理ページ、冊子の表記、各矩形の位置を目視で確認して対応を登録する。\n2. 2回目以降は端末内で計算したSHA-256と総ページ数で照合する。異なる版のPDFを選んだ間は、保存済みの強調表示を保留する。差し替える場合は新しいPDFとの対応を明示的に確認し、新しい版で参照ページと強調位置を設定する。\n3. 位置を指定した教材は授業用JSONとして書き出し、教員が管理する場所に保管する。引き継ぎでは、書き出した授業用JSONと利用権限のある同一版のPDFを教員端末で読み込む。書き出しにはPDFの指紋と参照位置が含まれ、PDF本体は教員が別途管理する。\n\n## PDF.jsの同梱と更新\n\n`teacher/pdfjs/6.5.438/manifest.json` に公式npm配布元、アーカイブのSHA-512、同梱ファイルのSHA-256を記録する。本体・解析用Worker・CMap・標準フォント・ICC・画像復号用WASM／フォールバックをバージョン付きの同じ場所に置き、上流のライセンス文書と著作権表示を残す。公開前には、同梱フォント等に適用される再配布条件も確認する。\n\n教員がPDFを選ぶと、同じ配信元から描画資材を遅延ロードする。PDF本体はメモリー内で処理する。単体の `TOPプレビュー.html` では参照メモを表示し、PDF連動は配信版で使う。版を更新するときは公式告知・互換性・ライセンスを確認し、本体と全資材を同時に更新して、ハッシュと配布許可リストを再検証する。\n\n## 実装する順序\n\n1. v1仕様を確定し、JSONを取り込む教員専用画面と授業の進行表示を独自例で作る。PDF未選択でもテーマ選択から解答の開示までを検証する。\n2. クラス方式、CIDR、ランレングス変換、圧縮率・グラフ・シミュレーションの順に部品を作る。クラス方式の計算では予約範囲・留保するアドレスを教材条件から選ぶ。CIDRではプレフィックス、ネットワーク・ブロードキャストと候補の判定を分ける。圧縮では符号化条件と長さの数え方を明示し、グラフは分母と軸を選んで読み取らせる。\n3. 独自の複数ページ資料で位置指定・ページ切替・ズーム・回転・画像主体PDFを検証する。\n4. 既存の教員用作成キットに、生徒用と授業用の作成モードを追加する。共通の教材IDを使い、両方を作る場合も二つのファイルとして出力する。既存教材への授業用JSONの追加は教材IDの照合だけで行えるようにする。\n5. 取込拒否、データ分離、正答の初期非表示、計算結果、矩形変換、既存教材と配布結果を自動検証する。教員の手動確認では投影時の見え方、画面幅、書籍ページとの対応を確認する。\n\n独自資料で手動確認するときは、配布版の教員用管理から授業用教材を開く。別ページの着目箇所へ移動し、ズーム・回転・画面幅を変えても矩形が同じ箇所を示すことを確認する。授業用JSONを書き出して読み直し、同一版で位置が復元されること、異なる版で強調表示が保留されることを確かめる。\n","prompt":"# 授業用教材JSON作成用プロンプト\n\nあなたは高校「情報Ⅰ」の授業教材の作成を支援します。生徒に、問題文から条件を見つけ、必要な知識を選び、判断を積み重ねる方法を教えてください。利用条件を確認して教員が提示した問題・図表・選択肢・プログラム・公式解説を使います。\n\n## 入力する情報\n\n- 作成モードは「授業用のみ」または「生徒用と授業用の両方」。\n- 教材ID、試験名、大問・小問、対象テーマ。既存教材へ追加する場合は、教員が提示した既存IDをそのまま使う。\n- 問題資料、公式解説、必要なら小問別分析。資料が足りなければ不足箇所を教員に伝え、推測で埋めない。\n\n## 進め方\n\n1. 設問で求めることを整理する。以降は一つの段階に一つの判断を置く。\n2. 問題文の着目箇所を `anchors` に、短い手掛かりと着目する理由で記す。図表・選択肢・コードは該当行、列、選択肢、処理を示す。複数ページを参照する場合は `locations` に位置を一つずつ書く。原本や解説は短い参照メモで示す。\n3. 条件、使い方、必要な知識とその理由をIDで結び付ける。一つの条件を得るため複数箇所を見るときは、同じ条件の `anchorIds` に着目箇所を並べる。前問の結果を使うときは `prerequisites` の `target` と `carry` に前問と引き継ぐ内容を記す。同じJSON内の別テーマを指定する場合は `themeId` も記す。\n4. 一画面につき一つの判断を扱う。投影する短い問いを `steps[].projection.prompt`、要点を `takeaway`、条件記号と並べるキーワードを `conditions[].shortLabel` に書く。詳しい説明は教員用メモに置く。図には `steps[].visuals` を使い、目的に合う `bits`、`flow`、`runs`、`range`、`compare` から選ぶ。図が使う条件IDは同じ段階の `conditionIds` から選ぶ。式や擬似コードは `representations` に短い表示用テキストで書く。操作例は固定モデルを使い、予想・試行・比較に導く。入力値や初期表示で正答が先に判明しない例を選ぶ。\n5. 段階ごとの発問の意図、想定される答え、追加ヒント、指導上の注意、出典は `steps[].teacherNotes` に記す。公式解説と照合した正答と判断根拠は `reveal.answer` と `reveal.rationale` に置く。実教材では教員用の照合位置を `reveal.citation` に記す。投影する本文・発問・操作には答えの手掛かりと判断の過程を示し、正答は開示用の欄にのみ記す。最後に他の問題へ転用できる考え方を示す。\n6. PDFの先頭から数えた物理ページ番号 `pdfPage` と冊子に印刷された表記 `bookPage` は個別に確認する。教員から確認済みの実測座標が示された場合のみ `rects` を書く。座標はPDF固有の回転を適用した表示範囲の左上を原点とする0〜1の値。確認できないページ番号や座標は推測せず省略する。分析資料があるときは確認できた事実だけを `analysisNotes` に書く。\n7. `pdfBinding` は教員が実際のPDFと参照位置を照合してから、教員端末で計算した指紋とPDFの総ページ数を記録する項目。新規JSONの生成時は省略する。確認済みのJSONを修正する場合は、教員から示された対応情報をそのまま使い、指紋・総ページ数・位置を推測で作らない。\n\n## 出力\n\n授業用は `授業用教材JSONスキーマ.json` に従う単独のJSONを出力し、教員端末で使う。資料は `sources` のIDと短い名称で示し、ファイル本体、画像、パス、URL、HTML、実行コードの埋め込みを避ける。生徒用も指定された場合は、既存の生徒用スキーマに従い、公開の許諾を得た内容から同じ教材IDの別JSONを作る。\n","schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"情報Ⅰ 学習LAB 授業用教材 v1","type":"object","additionalProperties":false,"required":["kind","schemaVersion","lessonId","materialType","title","sources","themes"],"properties":{"kind":{"const":"classroom-lesson"},"schemaVersion":{"const":1},"lessonId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"materialType":{"enum":["classroom","original-example"]},"title":{"type":"string","minLength":1,"pattern":"\\S"},"sources":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/source"}},"themes":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/theme"}}},"allOf":[{"if":{"properties":{"materialType":{"const":"classroom"}}},"then":{"properties":{"sources":{"contains":{"properties":{"kind":{"const":"official-explanation"}},"required":["kind"]}},"themes":{"items":{"properties":{"reveal":{"required":["citation"]}}}}}}}],"$defs":{"source":{"type":"object","additionalProperties":false,"required":["id","kind","label"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"kind":{"enum":["problem","official-explanation","original-example","analysis"]},"label":{"type":"string","minLength":1,"pattern":"\\S"},"pdfBinding":{"$ref":"#/$defs/pdfBinding"}}},"pdfBinding":{"type":"object","additionalProperties":false,"description":"教員が参照箇所を確認したPDFと授業用教材を対応付ける情報。端末内でPDF本体を読み取って記録する。","required":["sha256","pageCount"],"properties":{"sha256":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$","description":"PDFファイル全体のバイト列から計算したSHA-256。小文字の16進表記。"},"pageCount":{"type":"integer","minimum":1,"maximum":9007199254740991,"description":"確認したPDFの実際の総ページ数。"}}},"rect":{"type":"object","additionalProperties":false,"description":"PDF固有の回転を適用した表示範囲の左上原点から測る正規化座標。右端と下端は1以内。画面上の拡大率や追加回転には依存しない。","required":["x","y","width","height"],"properties":{"x":{"type":"number","minimum":0,"exclusiveMaximum":1},"y":{"type":"number","minimum":0,"exclusiveMaximum":1},"width":{"type":"number","exclusiveMinimum":0,"maximum":1},"height":{"type":"number","exclusiveMinimum":0,"maximum":1}}},"location":{"type":"object","additionalProperties":false,"required":["documentId"],"properties":{"documentId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"pdfPage":{"type":"integer","minimum":1,"maximum":9007199254740991,"description":"PDF本体の先頭ページを1とする物理ページ番号。pdfBinding がある場合は pageCount 以内。"},"bookPage":{"type":"string","minLength":1,"pattern":"\\S","description":"冊子に印刷されたページの表記。PDFの物理ページ番号とは別に記録する。"},"rects":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/rect"}}},"dependentRequired":{"rects":["pdfPage"]}},"anchor":{"type":"object","additionalProperties":false,"required":["id","kind","cue","why"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"kind":{"enum":["text","figure","table","choice","code"]},"cue":{"type":"string","minLength":1,"pattern":"\\S"},"why":{"type":"string","minLength":1,"pattern":"\\S"},"location":{"$ref":"#/$defs/location"},"locations":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/location"},"description":"別ページを含む複数の参照。location は単一参照の既存形式。"}},"not":{"required":["location","locations"]}},"condition":{"type":"object","additionalProperties":false,"required":["id","marker","information","use","anchorIds"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"marker":{"type":"string","minLength":1,"pattern":"\\S"},"information":{"type":"string","minLength":1,"pattern":"\\S"},"use":{"type":"string","minLength":1,"pattern":"\\S"},"anchorIds":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"uniqueItems":true},"shortLabel":{"type":"string","minLength":1,"pattern":"\\S","description":"投影で条件記号と一緒に表示する短いキーワード。"}}},"knowledge":{"type":"object","additionalProperties":false,"required":["concept","why","conditionIds"],"properties":{"concept":{"type":"string","minLength":1,"pattern":"\\S"},"why":{"type":"string","minLength":1,"pattern":"\\S"},"conditionIds":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"uniqueItems":true}}},"target":{"type":"object","additionalProperties":false,"required":["groupLabel","questionLabel"],"properties":{"groupLabel":{"type":"string","minLength":1,"pattern":"\\S"},"partLabel":{"type":"string","minLength":1,"pattern":"\\S"},"questionLabel":{"type":"string","minLength":1,"pattern":"\\S"},"coachId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"}}},"step":{"type":"object","additionalProperties":false,"required":["id","prompt","reasoning","anchorIds","conditionIds"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"prompt":{"type":"string","minLength":1,"pattern":"\\S"},"reasoning":{"type":"string","minLength":1,"pattern":"\\S"},"anchorIds":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"uniqueItems":true},"conditionIds":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"uniqueItems":true},"layout":{"enum":["split","stack","full"]},"model":{"enum":["class-capacity","cidr-address","run-length","compression-simulation"]},"representations":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/representation"}},"teacherNotes":{"$ref":"#/$defs/teacherNotes"},"projection":{"$ref":"#/$defs/projection"},"visuals":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/classroomVisual"}}}},"prerequisite":{"type":"object","additionalProperties":false,"required":["target","carry"],"properties":{"target":{"$ref":"#/$defs/target"},"carry":{"type":"string","minLength":1,"pattern":"\\S"},"themeId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$","description":"同じファイル内の別テーマを指定する場合はそのID。対象小問も一致させる。"}}},"pitfall":{"type":"object","additionalProperties":false,"required":["symptom","recover"],"properties":{"symptom":{"type":"string","minLength":1,"pattern":"\\S"},"recover":{"type":"string","minLength":1,"pattern":"\\S"}}},"citation":{"type":"object","additionalProperties":false,"required":["sourceId","locator"],"properties":{"sourceId":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"locator":{"type":"string","minLength":1,"pattern":"\\S"},"locations":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/location"}}},"description":"教員用の参照。locations を指定する場合はすべて sourceId と同じ資料を参照する。"},"reveal":{"type":"object","additionalProperties":false,"required":["answer","rationale"],"properties":{"answer":{"type":"string","minLength":1,"pattern":"\\S"},"rationale":{"type":"string","minLength":1,"pattern":"\\S"},"citation":{"$ref":"#/$defs/citation"}}},"theme":{"type":"object","additionalProperties":false,"required":["id","title","targets","objective","anchors","conditions","knowledge","steps","pitfalls","transfer","reveal"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"title":{"type":"string","minLength":1,"pattern":"\\S"},"targets":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/target"}},"objective":{"type":"string","minLength":1,"pattern":"\\S"},"anchors":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/anchor"}},"conditions":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/condition"}},"knowledge":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/knowledge"}},"steps":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/step"}},"prerequisites":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/prerequisite"}},"pitfalls":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/pitfall"}},"transfer":{"type":"string","minLength":1,"pattern":"\\S"},"reveal":{"$ref":"#/$defs/reveal"},"analysisNotes":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["observation","citation"],"properties":{"observation":{"type":"string","minLength":1,"pattern":"\\S"},"citation":{"$ref":"#/$defs/citation"}}}}}},"representation":{"type":"object","additionalProperties":false,"required":["kind","title","text","conditionIds"],"properties":{"kind":{"enum":["equation","diagram","code","table"]},"title":{"type":"string","minLength":1,"pattern":"\\S"},"text":{"type":"string","minLength":1,"pattern":"\\S","description":"表示専用のテキスト。図・表・式・擬似コードは独自の表現で記す。"},"conditionIds":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"uniqueItems":true,"description":"同じ段階の conditionIds に含まれる条件IDを記す。"}}},"teacherNotes":{"type":"object","additionalProperties":false,"description":"授業の投影内容と分けて扱う教員用メモ。","properties":{"intention":{"type":"string","minLength":1,"pattern":"\\S"},"anticipated":{"type":"array","minItems":1,"items":{"type":"string","minLength":1,"pattern":"\\S"}},"extraHints":{"type":"array","minItems":1,"items":{"type":"string","minLength":1,"pattern":"\\S"}},"cautions":{"type":"array","minItems":1,"items":{"type":"string","minLength":1,"pattern":"\\S"}},"citations":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/citation"}}}},"projection":{"type":"object","additionalProperties":false,"properties":{"prompt":{"type":"string","minLength":1,"pattern":"\\S","description":"その段階で生徒に投げかける短い問い。"},"takeaway":{"type":"string","minLength":1,"pattern":"\\S","description":"その段階で生徒が押さえる一つの要点。"}}},"classroomVisual":{"type":"object","description":"投影する図。条件IDは同じ段階にある条件を参照する。ビットの強調範囲、数直線と座標値の対応は取り込み時にも検証する。","required":["kind","title"],"properties":{"kind":{"enum":["bits","flow","runs","range","compare"]},"title":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},"conditionIds":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"uniqueItems":true,"maxItems":64}},"oneOf":[{"required":["rows"],"properties":{"kind":{"const":"bits"},"rows":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","additionalProperties":false,"required":["label","value","width"],"properties":{"label":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},"value":{"type":"integer","minimum":0,"maximum":4294967295},"width":{"type":"integer","minimum":1,"maximum":32},"groups":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["start","length","label"],"properties":{"start":{"type":"integer","minimum":0,"maximum":31},"length":{"type":"integer","minimum":1,"maximum":32},"label":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"}}}}}}}}},{"required":["nodes"],"properties":{"kind":{"const":"flow"},"nodes":{"type":"array","minItems":2,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["label"],"properties":{"label":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},"detail":{"type":"string","minLength":1,"maxLength":400,"pattern":"\\S"}}}}}},{"required":["sequence"],"properties":{"kind":{"const":"runs"},"sequence":{"type":"string","pattern":"^[A-Z0-9]{1,80}$"}}},{"required":["min","max","points"],"properties":{"kind":{"const":"range"},"min":{"type":"number","minimum":-1000000000000,"maximum":1000000000000},"max":{"type":"number","minimum":-1000000000000,"maximum":1000000000000},"points":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["label","value"],"properties":{"label":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},"value":{"type":"number","minimum":-1000000000000,"maximum":1000000000000}}}}}},{"required":["items"],"properties":{"kind":{"const":"compare"},"items":{"type":"array","minItems":2,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["label","value"],"properties":{"label":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},"value":{"type":"number","minimum":0,"maximum":1000000000000}}}},"unit":{"type":"string","minLength":1,"maxLength":30,"pattern":"\\S"}}}],"unevaluatedProperties":false}},"description":"教員端末で使う授業用データ。IDの一意性、参照先と資料種別、矩形の右端と下端、および前問参照の循環は取り込み時にも検証する。"},"sample":{"kind":"classroom-lesson","schemaVersion":1,"lessonId":"2026-toho-mock-01","materialType":"original-example","title":"第2問A・B向けの独自例（実際の設問・解答ではありません）","sources":[{"id":"demo","kind":"original-example","label":"架空の授業資料（ページ番号と矩形は記入例）"}],"themes":[{"id":"class-capacity","title":"先頭ビットと機器数","targets":[{"groupLabel":"第2問","partLabel":"A","questionLabel":"問1"},{"groupLabel":"第2問","partLabel":"A","questionLabel":"問2"}],"objective":"IPアドレスの先頭ビットを表と照合し、機器に割り当てられる数を求める。","anchors":[{"id":"focus","kind":"text","cue":"冒頭のIPアドレスと表1の先頭ビット欄。","why":"左端8ビットの一部を読み、表と照合するため。","locations":[{"documentId":"demo","pdfPage":1,"bookPage":"例1","rects":[{"x":0.13,"y":0.21,"width":0.35,"height":0.09}]},{"documentId":"demo","pdfPage":2,"bookPage":"例2"}]},{"id":"reserved","kind":"figure","cue":"予約アドレスを示す模式図の両端を見る。","why":"総数と割り当てられる数を区別するため。","locations":[{"documentId":"demo","pdfPage":2,"bookPage":"例2","rects":[{"x":0.2,"y":0.4,"width":0.2,"height":0.1},{"x":0.64,"y":0.4,"width":0.2,"height":0.1}]}]}],"conditions":[{"id":"given","marker":"A","information":"独自例のIPアドレスは192.168.0.0。","use":"192を8ビットで表し、左から3ビットを表1と照合する。","anchorIds":["focus","reserved"],"shortLabel":"先頭の192"},{"id":"exclude","marker":"B","information":"ネットワークアドレスとブロードキャストアドレスを除く。","use":"全組合せから割り当てに使えない組合せを除く。","anchorIds":["focus","reserved"],"shortLabel":"予約の2種類を除く"}],"knowledge":[{"concept":"IPアドレスの最初の数は左端の8ビットを表す。","why":"先頭ビットの並びからクラスの構成を照合できるため。","conditionIds":["given"]}],"steps":[{"id":"extract","prompt":"192.168.0.0のどのビットを表1と照合しますか？","reasoning":"最初の数192を8ビットに変換し、左端の3ビットを表1に照合します。","anchorIds":["focus"],"conditionIds":["given"],"layout":"split","teacherNotes":{"intention":"アドレス全体と、左端の数を2進数で表した8ビットの違いを整理させる。","anticipated":["192は11000000。表1と見比べるのは左端の110。"],"extraHints":["192を128と64の和として表してみよう。"],"cautions":["表1と照合している間は、クラス名を答えとして投影しない。"],"citations":[{"sourceId":"demo","locator":"架空資料の図で確認","locations":[{"documentId":"demo","pdfPage":2,"bookPage":"例2"}]}]},"projection":{"prompt":"表1と照合するのはどこ？","takeaway":"左端の3ビットを見る"},"visuals":[{"kind":"flow","title":"表1に照合するまで","conditionIds":["given"],"nodes":[{"label":"192.168.0.0"},{"label":"先頭の192"},{"label":"2進数"},{"label":"11000000"},{"label":"表1の先頭ビットと照合"}]},{"kind":"bits","title":"先頭3ビット","conditionIds":["given"],"rows":[{"label":"192","value":192,"width":8,"groups":[{"start":0,"length":3,"label":"照合する3ビット"}]}]}]},{"id":"combine","prompt":"模式図の端にあるアドレスは、すべて機器に割り当ててよいでしょうか？","reasoning":"全組合せを数える条件と、除外する条件を分けて式にします。","anchorIds":["focus","reserved"],"conditionIds":["given","exclude"],"layout":"full","representations":[{"kind":"equation","title":"割り当てられる機器数の式","text":"2 ^ ホスト部のビット数 − 除外する組合せ数","conditionIds":["given","exclude"]}],"projection":{"prompt":"両端のアドレスも使える？","takeaway":"総数から予約分を引く"},"teacherNotes":{"intention":"ホスト部の全組合せと、予約によって除外する組合せを別々に数えさせる。"}},{"id":"try","prompt":"条件Aを一つ変えると、判断がどう変わるか予想できますか？","reasoning":"変える条件と固定する条件を分け、予想と観察を比べます。","anchorIds":["focus","reserved"],"conditionIds":["given","exclude"],"layout":"split","model":"class-capacity","projection":{"prompt":"条件を一つ変えると？","takeaway":"変えた条件と結果を比べる"},"teacherNotes":{"intention":"独自例の答えを開示する前は、別のクラスを選んで条件の効果を比べる。"}}],"pitfalls":[{"symptom":"全組合せをそのまま機器数にする。","recover":"除外の有無を条件Bと模式図で再確認する。"}],"transfer":"数え上げの後に除外条件を確認する。","reveal":{"answer":"クラスC、254台","rationale":"左端の110が独自例の表1でクラスCに当たる。ホスト部8ビットの256通りから予約の2通りを除く。"}},{"id":"cidr-address","title":"CIDRと設定可能なIPアドレス","targets":[{"groupLabel":"第2問","partLabel":"A","questionLabel":"問3"}],"objective":"独自例のネットワークで候補アドレスが使えるか判断する。","anchors":[{"id":"focus","kind":"text","cue":"ネットワーク 192.0.2.64/27 と候補 192.0.2.70。","why":"同じ範囲に属することと、端点に該当しないことを別々に調べるため。"}],"conditions":[{"id":"given","marker":"A","information":"プレフィックス長は27。通常のネットワーク・ブロードキャストの除外条件を適用する。","use":"ホスト部の長さから範囲を求め、候補を照合する。","anchorIds":["focus"],"shortLabel":"範囲と両端"}],"knowledge":[{"concept":"プレフィックス長でネットワーク部を固定する。","why":"指定された範囲は先頭ビットで決まるため。","conditionIds":["given"]}],"steps":[{"id":"extract","prompt":"最初に候補を調べる前に、どんな境界を求めるとよいですか？","reasoning":"範囲への所属と割当可否を順に調べます。","anchorIds":["focus"],"conditionIds":["given"],"layout":"split","projection":{"prompt":"先に何を確かめる？","takeaway":"範囲と両端を分けて見る"},"visuals":[{"kind":"range","title":"別のネットワークで範囲を確認","min":128,"max":159,"points":[{"label":"下端 128","value":128},{"label":"候補 140","value":140},{"label":"上端 159","value":159}],"conditionIds":["given"]}],"teacherNotes":{"intention":"末尾128〜159の別例を使い、範囲に入るかと両端に当たるかを分けて説明する。"}},{"id":"try","prompt":"条件Aを一つ変えると、判断がどう変わるか予想できますか？","reasoning":"変える条件と固定する条件を分け、予想と観察を比べます。","anchorIds":["focus"],"conditionIds":["given"],"layout":"split","model":"cidr-address","projection":{"prompt":"候補の位置を変えると？","takeaway":"範囲内でも両端は別に確認"}}],"pitfalls":[{"symptom":"同一ネットワークなら端点も割り当てられると考える。","recover":"範囲の両端と候補を並べる。"}],"transfer":"範囲内か、除外対象かを分けて判断する。","reveal":{"answer":"192.0.2.70 は設定可能。","rationale":"範囲は .64〜.95。候補 .70 は範囲内で端点ではない。"}},{"id":"run-length","title":"ランレングス圧縮の変換規則","targets":[{"groupLabel":"第2問","partLabel":"B","questionLabel":"問1"}],"objective":"独自規則で記号列を連続区間に分け、変換する。","anchors":[{"id":"focus","kind":"code","cue":"記号が切り替わる境目と符号の順序。","why":"同じ記号の合計数では連続順序を復元できないため。"}],"conditions":[{"id":"given","marker":"A","information":"独自の入力は AAABAA。各連続区間を記号と個数の組で表す。","use":"切れ目ごとの記号と長さを順に記録する。","anchorIds":["focus"],"shortLabel":"同じ記号が続く区間"}],"knowledge":[{"concept":"ランは同じ記号が連続する区間。","why":"入力の順番を保ったまま復元可能にするため。","conditionIds":["given"]}],"steps":[{"id":"extract","prompt":"途中に B が現れたとき、次の A と前の A はまとめられますか？","reasoning":"記号が変わったところで区間を閉じ、別の区間を始めます。","anchorIds":["focus"],"conditionIds":["given"],"layout":"split","projection":{"prompt":"同じ記号はどこまで続く？","takeaway":"記号が変わるたびに区切る"},"visuals":[{"kind":"runs","title":"別の記号列で区切りを見つける","sequence":"DDDEEFFF","conditionIds":["given"]}],"teacherNotes":{"intention":"記号ごとの合計を取る前に、左から同じ記号が続く区間に注目させる。","extraHints":["色のまとまりが切り替わるところで止める。同じ記号が後で出ても別区間として数える。"]}},{"id":"try","prompt":"条件Aを一つ変えると、判断がどう変わるか予想できますか？","reasoning":"変える条件と固定する条件を分け、予想と観察を比べます。","anchorIds":["focus"],"conditionIds":["given"],"layout":"split","model":"run-length","projection":{"prompt":"記号が切り替わると？","takeaway":"区間ごとに記号と個数を記す"}},{"id":"compare-lengths","prompt":"元の記号列と、各区間を記号と個数で表したものでは、どちらが短くなりますか？","reasoning":"1区間を記号と個数の2単位とし、元の記号数と比較します。","anchorIds":["focus"],"conditionIds":["given"],"layout":"stack","projection":{"prompt":"前と後、どちらが短い？","takeaway":"同じ単位で長さを比べる"},"visuals":[{"kind":"compare","title":"区間を見た例 DDDEEFFF","unit":"単位","items":[{"label":"変換前","value":8},{"label":"変換後","value":6}],"conditionIds":["given"]}],"teacherNotes":{"intention":"はじめの別例を使い、記号数8と3区間×2単位を比べる。条件Aの変換結果は開示まで示さない。","cautions":["同じ圧縮方式でも、連続する区間が短ければ変換後が長くなることがある。"]}}],"pitfalls":[{"symptom":"離れた A を合計する。","recover":"符号から元の並びを復元できるか確認する。"}],"transfer":"変換規則を手で1区間ずつ適用し、逆変換で確認する。","reveal":{"answer":"（A, 3）（B, 1）（A, 2）","rationale":"AAABAA は AAA、B、AA の3区間に分かれる。"}},{"id":"compression-simulation","title":"圧縮率・グラフ・シミュレーション","targets":[{"groupLabel":"第2問","partLabel":"B","questionLabel":"問2"},{"groupLabel":"第2問","partLabel":"B","questionLabel":"問3"}],"objective":"独自例で圧縮後と圧縮前の長さを比べ、入力の並びが結果に与える影響を説明する。","anchors":[{"id":"focus","kind":"figure","cue":"縦軸の定義と、1区間を符号化する長さ。","why":"式の分母とグラフの単位をそろえるため。"}],"conditions":[{"id":"given","marker":"A","information":"圧縮後÷圧縮前を使用。元の1記号は1単位、圧縮後の1区間は2単位。","use":"圧縮前の記号数と圧縮後の区間数を別々に数える。","anchorIds":["focus"],"shortLabel":"後の長さ ÷ 前の長さ"}],"knowledge":[{"concept":"同じ長さでも区間数で符号長が変わる。","why":"グラフの違いを長さだけで説明できないため。","conditionIds":["given"]}],"steps":[{"id":"extract","prompt":"記号数を同じにして並び順だけ変えると、何が変化するでしょうか？","reasoning":"記号数を固定し、区間の数を1回ずつ数えて比率を求めます。","anchorIds":["focus"],"conditionIds":["given"],"layout":"stack","representations":[{"kind":"table","title":"並び方の比較に使う列","text":"並び方 | 元の記号数 | 区間数 | 符号の長さ | 比率","conditionIds":["given"]}],"projection":{"prompt":"並びだけを変えると？","takeaway":"同じ長さでも区間数が変わる"},"teacherNotes":{"intention":"表の列を使って、記号数、区間数、符号化後の長さの違いを整理する。"}},{"id":"try","prompt":"条件Aを一つ変えると、判断がどう変わるか予想できますか？","reasoning":"変える条件と固定する条件を分け、予想と観察を比べます。","anchorIds":["focus"],"conditionIds":["given"],"layout":"stack","model":"compression-simulation","projection":{"prompt":"どちらがよく縮む？","takeaway":"記号数をそろえて比べる"}}],"pitfalls":[{"symptom":"縦軸の分母を逆にする。","recover":"軸の定義を見直してから長さを式に代入する。"}],"transfer":"軸の定義を読み、一つの条件を変えて比較する。","reveal":{"answer":"AAAABB の例では 4/6。","rationale":"6記号を AAAA と BB の2区間で表すため、圧縮後は4単位。"},"prerequisites":[{"target":{"groupLabel":"第2問","partLabel":"B","questionLabel":"問1"},"carry":"記号の切り替わりごとに区間を数える。","themeId":"run-length"}]}]}}}</script>
 <div class="row"><a href="../">学習LAB TOPへ戻る</a><button type="button" id="teacher-logout">ログアウト</button></div>
-<h1>教員用教材管理</h1><p>保存先はこのブラウザーです。別の端末には同期されません。</p>
+<h1>教員用TOP</h1>
 <p>パスワードは誤操作防止用です。個人情報や機密データは入力しないでください。</p>
 <button type="button" id="admin-home" hidden>← 教員用TOP</button>
-<button type="button" id="resume-edit" hidden>保存前の編集に戻る</button>
 <p id="message" role="status" style="white-space:pre-wrap"></p>
 <section class="admin-purpose" data-screen="home">
-<h2>教材を作る・管理する</h2>
-<nav class="admin-menu" aria-label="教材を作る・管理する">
-<button data-go="wizard" data-tone="primary"><span class="admin-number">01</span><strong>新しい教材を作成する</strong><small>試験情報を入力し、生徒用教材の作成キットを取得</small></button>
-<button data-go="import" data-tone="select"><span class="admin-number">02</span><strong>生徒用教材JSONを登録する</strong><small>完成した生徒用教材JSONを端末から選択</small></button>
-<button data-go="library" data-tone="edit"><span class="admin-number">03</span><strong>既存教材を編集する</strong><small>登録済みの生徒用教材を選んで編集</small></button>
-<button data-go="publish" data-tone="save"><span class="admin-number">04</span><strong>生徒用教材を公開・管理する</strong><small>公開用catalog.jsonの書き出しとバックアップ</small></button>
+<h2>授業をする</h2>
+<nav class="admin-menu admin-menu--lesson" aria-label="授業をする">
+<button type="button" data-go="lesson" data-tone="primary"><span class="admin-menu-icon" aria-hidden="true">▶</span><span><strong>授業スライドを開く</strong><small>公開済みの授業スライドを選んで、すぐに授業を始めます。</small></span></button>
 </nav>
-<div class="row"><button type="button" data-go="slides" data-tone="edit">完成した解説スライドを登録・管理する</button><p>作成済みのHTMLを登録済み教材に追加します。</p></div>
 </section>
 <section class="admin-purpose" data-screen="home">
-<h2>授業をする</h2>
-<nav class="admin-menu" aria-label="授業をする">
-<button data-go="classroom" data-tone="primary"><strong>授業モードを開く</strong><small>授業用教材JSONと問題PDFを端末から読み込む</small></button>
-<button data-go="classroom-kit" data-tone="select"><strong>授業用教材の作成キットを取得する</strong><small>授業用JSONの仕様・プロンプト・独自例を取得</small></button>
+<h2>教材を管理する</h2>
+<nav class="admin-menu" aria-label="教材を管理する">
+<button type="button" data-go="slides" data-tone="edit"><strong>完成した解説スライドを登録・管理する</strong><small>完成HTMLの新規登録・差し替え・プレビュー・公開設定</small></button>
+<button type="button" data-go="publish" data-tone="save"><strong>教材の公開・管理</strong><small>公開用カタログの書き出しと、GitHubへの反映・公開</small></button>
 </nav>
+<p>AI伴走学習・解説Webアプリ・確認・類題演習は、GitHubの開発用リポジトリで作成・更新します。</p>
 </section>
-<section class="panel classroom-screen" data-screen="classroom" hidden>
-<h2>授業モード</h2>
-<div id="classroom-root"></div>
+
+<section class="panel lesson-launcher" data-screen="lesson" hidden aria-labelledby="lesson-title">
+<h2 id="lesson-title">授業スライドを開く</h2>
+<p id="lesson-source" role="status"></p>
+<p><button type="button" id="lesson-refresh" data-tone="select">最新の公開版を読み込み直す</button></p>
+<div id="lesson-picker">
+<h3><span class="cloud-step-number" aria-hidden="true">1</span> 試験・教材を選ぶ</h3>
+<div class="lesson-exams" id="lesson-exams" role="group" aria-label="授業スライドがある試験・教材"></div>
+<h3><span class="cloud-step-number" aria-hidden="true">2</span> 授業スライドを選んで開始する</h3>
+<p id="lesson-selected"></p>
+<ul class="lesson-slide-choices" id="lesson-published" aria-label="公開済みの授業スライド"></ul>
+<div class="lesson-local" id="lesson-local" hidden>
+<h4>この端末だけに保存されたスライド</h4>
+<p>生徒用サイトには公開されていません。公開済みのスライドとは別の版の場合があります。</p>
+<ul class="lesson-slide-choices" id="lesson-local-list" aria-label="この端末だけに保存されたスライド"></ul>
+</div>
+</div>
+<p id="lesson-empty" hidden>公開済みの授業スライドはまだありません。「完成した解説スライドを登録・管理する」で登録し、「教材の公開・管理」から公開してください。</p>
 </section>
-<section class="panel classroom-kit" data-screen="classroom-kit" hidden>
-<h2>授業用教材の作成キット</h2>
-<p>既存教材に授業用JSONを追加する場合は同じ教材IDを指定します。生徒用と同時に作る場合は、それぞれの作成キットを使い、別々のJSONを受け取ります。</p>
-<div class="row"><button type="button" data-tone="save" id="classroom-kit-policy">作成方針</button><button type="button" data-tone="save" id="classroom-kit-prompt">作成用プロンプト</button><button type="button" data-tone="save" id="classroom-kit-schema">JSONスキーマ</button><button type="button" data-tone="save" id="classroom-kit-sample">独自例のJSON</button></div>
-<button data-go="classroom" data-tone="primary">授業モードを開く</button>
-</section>
-<section class="panel" data-screen="wizard" hidden><h2>新しい試験を追加</h2>
-<form id="author-form">
-<div class="author-step"><h3><span>STEP 1</span>試験を設定する</h3><div class="row">
-<label>教材名<input id="author-title" required placeholder="例：2学期 情報Ⅰ 期末考査"></label><label>年度<input id="author-year" type="number" min="1" max="9999" required></label><label>試験の種類<select id="author-category"><option>模試</option><option>模擬試験</option><option>定期考査</option></select></label></div></div>
-<div class="author-step"><h3><span>STEP 2</span>作成する活動を選ぶ</h3><div class="row"><label><input name="activity" type="checkbox" value="AI伴走型やり直し" checked> AI伴走型やり直し</label><label><input name="activity" type="checkbox" value="解説Webアプリ"> 解説Webアプリ</label><label><input name="activity" type="checkbox" value="確認・類題演習" checked> 確認・類題演習</label></div></div>
-<div class="author-step"><h3><span>STEP 3</span>作成用ファイルを取得する</h3><p>プロンプトに上の設定が入ります。3ファイルをそれぞれ保存してください。</p><div class="row"><button type="submit">教材JSON作成用プロンプト.md</button><button type="button" id="kit-schema">教材JSONスキーマ.json</button><button type="button" id="kit-sample">新規教材JSONサンプル.json</button></div></div></form>
-<div class="author-step"><h3><span>STEP 4</span>外部AIで教材を作る</h3><p>ChatGPTなどの新しい会話に、3ファイルと、利用条件を確認した問題用紙・正解解説・小問別分析データを添付します。個人情報は取り除き、「プロンプトに沿って教材単体のJSONを作成してください」と依頼し、完成ファイルを保存してください。</p></div>
-<div class="author-step"><h3><span>STEP 5</span>完成した生徒用JSONを読み込む</h3><button data-go="import">生徒用教材JSONの取り込みへ</button></div>
-<div class="author-step"><h3><span>STEP 6</span>登録内容を確認する</h3><p>取り込み後の詳細編集画面で、学習単位・ヒント・類題を確認します。「生徒用プレビュー」で試し、確認した内容を保存します。</p></div>
-<div class="author-step"><h3><span>STEP 7</span>公開用カタログを書き出す</h3><p>内容・権利・小問の確認後、「教材の公開・管理」から公開用JSONを出力します。</p><div class="row"><button data-go="publish">教材の公開・管理へ</button><a href="#release-title">STEP 8 GitHubに反映する手順を見る</a></div></div></section>
-<section class="panel" data-screen="import" hidden><h2>生徒用教材JSONの取り込み</h2><p>生徒用の教材単体JSONを端末から選びます。保存前に新規登録か同じIDの更新かを確認できます。復元には教員用バックアップを選んでください。</p><label>生徒用教材JSONを選ぶ <input id="file" type="file" accept=".json,application/json"></label></section>
-<section class="panel" data-screen="library" hidden><h2>登録済み教材</h2><div class="row"><label>タイトル検索 <input id="search"></label><label>年度 <select id="year"></select></label><label>カテゴリ <select id="category"></select></label></div><div id="list"></div><details data-screen="library" hidden><summary>その他の編集操作</summary><div class="row"><button id="new">空の教材を手入力</button><button id="settings">サイト設定</button></div></details></section>
-<section class="panel" data-screen="edit" hidden><h2 id="editor-heading">教材・設定の編集</h2><p id="lesson-counts"></p><p>試験の種類と年度を設定し、教材と問題を編集したら「検証して保存」を押してください。公開状態は書き出すカタログに反映されます。</p>
-<div id="lesson-fields"></div>
-<details id="json-editor"><summary>JSONを直接編集</summary><label>編集するJSON<textarea id="edit" rows="16" spellcheck="false"></textarea></label></details>
-<div class="row"><button id="save">検証して保存</button><button id="copy">教材を複製</button><button id="delete">教材を削除</button><button id="preview">生徒用プレビュー</button></div>
-<button type="button" id="slides-from-lesson" data-tone="edit" hidden>この教材の解説スライドを登録・管理する</button>
-<button data-go="publish">教材の公開・管理へ</button></section>
+
 <section class="panel slide-registry" id="slides-panel" data-screen="slides" hidden>
-<h2>解説スライドの登録・管理</h2>
-<p>完成した解説スライドのHTMLファイルを、表示する教材に登録します。保存先はこのブラウザーです。</p>
+<h2>完成した解説スライドを登録・管理する</h2>
+<div class="release-sync" hidden><p data-release-sync></p><button type="button" data-tone="primary" data-release-rebase>最新の公開版を取り込む</button></div>
+<p>T-DX Lesson Slides で完成した単体HTMLを、表示する教材に登録します。保存先はこのブラウザーです。別の端末で使うには「教材の公開・管理」から公開します。</p>
 <label>登録先の教材<select id="slide-lesson"></select></label>
 <p id="slide-lesson-status"></p>
 <ul class="slide-registry-list" id="slide-list" aria-label="登録済みの解説スライド"></ul>
@@ -279,14 +136,20 @@
 <p id="slide-status" role="status"></p>
 <form id="slide-form" hidden>
   <h3 id="slide-form-title">解説スライドを登録する</h3>
-  <label>スライドID<input id="slide-id" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required aria-describedby="slide-id-note"></label>
-  <p id="slide-id-note">半角の小文字、数字、ハイフンを使います。保存後も同じIDを使います。</p>
-  <label>表示名<input id="slide-title" required></label>
   <label>完成したHTMLファイルを選ぶ<input id="slide-file" type="file" accept=".html,text/html" aria-describedby="slide-file-state"></label>
-  <p>CSS・JavaScript・画像を内包した単体HTMLを選んでください。1ファイル16 MiBまで登録できます。</p>
+  <p>CSS・JavaScript・画像を内包した単体HTMLを選んでください。1ファイル16 MiBまで登録できます。選んだファイルからスライドIDと表示名を自動入力します。</p>
   <p id="slide-file-state"></p>
+  <label>スライドID<input id="slide-id" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required aria-describedby="slide-id-note" autocapitalize="off" spellcheck="false"></label>
+  <p id="slide-id-note">ファイル名から作成します。半角の小文字、数字、ハイフンに整えます。保存後は変更できません。</p>
+  <label>表示名<input id="slide-title" required aria-describedby="slide-title-note"></label>
+  <p id="slide-title-note">HTMLのタイトルから作成します。授業開始画面と生徒用画面に表示されます。</p>
+  <div class="slide-public-notice">
+    <p><strong>公開前の注意</strong> 公開したHTMLは、学校外を含め誰でも取得できます。画面に表示されない教員用メモ、非表示の要素、スクリプト内の文字列も見られるため、表示を隠すだけでは非公開になりません。</p>
+    <p>元の問題PDF、公式解説、分析データ、個人情報、生徒に見せない指導メモを含むHTMLは公開しないでください。</p>
+    <p id="slide-teacher-words" hidden></p>
+  </div>
   <fieldset><legend>公開用カタログに含める条件</legend>
-    <label><input type="checkbox" id="slide-approved"> 内容を確認した</label>
+    <label><input type="checkbox" id="slide-approved"> 内容を確認した（教員専用の情報が含まれていない）</label>
     <label><input type="checkbox" id="slide-rights"> 公開する権利を確認した</label>
     <label><input type="checkbox" id="slide-published"> 生徒への公開を指定する</label>
   </fieldset>
@@ -300,20 +163,28 @@
   </div>
 </form>
 <section class="slide-registry-preview" id="slide-preview" hidden><div class="row"><h3>スライドのプレビュー</h3><button type="button" id="slide-preview-close" data-tone="secondary">プレビューを閉じる</button></div><div id="slide-preview-content"></div></section>
-<dialog class="slide-presentation" id="slide-presentation" aria-labelledby="slide-presentation-title">
-  <div class="row"><strong id="slide-presentation-title"></strong><button type="button" id="slide-presentation-close" data-tone="secondary">授業表示を閉じる</button></div>
-  <div id="slide-presentation-content"></div>
-</dialog>
-<p>教材とスライドの公開条件を確認して保存したら、STEP 7で公開用カタログを書き出し、STEP 8のActionsで反映します。</p>
-<button type="button" id="slides-to-publish" data-tone="secondary">STEP 7・8 教材の公開・管理へ</button>
+<p>教材とスライドの公開条件を確認して保存したら、「教材の公開・管理」のSTEP1で公開用カタログを書き出し、STEP2でGitHubに反映・公開します。</p>
+<button type="button" id="slides-to-publish" data-tone="secondary">教材の公開・管理へ</button>
 </section>
-<section class="panel" data-screen="publish" hidden><h2>教材の公開・管理</h2><label>管理対象の教材<select id="manage-lesson"></select></label><p id="release-summary"></p><div class="row"><button id="edit-managed">内容・権利・小問の公開設定を編集</button><button type="button" id="slides-from-publish" data-tone="edit">この教材の解説スライドを登録・管理する</button></div><p>保存済みの全教材から、内容確認・権利確認・公開指定がそろった試験を書き出します。各小問の活動は、その小問の公開指定も必要です。</p><div class="row"><button id="backup">教員用バックアップ</button><button id="previous-backup">変更直前のバックアップ</button><button id="export">公開用カタログを書き出す</button><button id="merge-exercises">公開版の未登録類題を追加</button><button id="restore-release">選択教材を公開版から復元</button></div><p>この画面の保存先はブラウザーです。公開用カタログを書き出し、教材の正本に取り込んでから配布します。バックアップを読み込むと同じIDの教材と設定が復元され、バックアップにない教材は保持します。</p></section>
-<section class="panel" data-screen="wizard publish" hidden aria-labelledby="release-title">
-<h2 id="release-title"><span class="step-label">STEP 8</span> GitHubに反映する</h2>
+
+<section class="panel" data-screen="publish" hidden aria-labelledby="publish-title">
+<h2 id="publish-title">教材の公開・管理</h2>
+<div class="release-sync" hidden><p data-release-sync></p><button type="button" data-tone="primary" data-release-rebase>最新の公開版を取り込む</button></div>
+<p>公開版の教材と、このブラウザーに登録した授業スライドから公開用カタログを作り、GitHubに反映・公開します。生徒用教材は開発用リポジトリで作成・更新します。</p>
+<h3 class="admin-step"><span class="step-label">STEP1</span> 公開用カタログを書き出す</h3>
+<ol>
+<li>教材・授業スライドの公開設定を確認する。</li>
+<li>公開対象の教材・授業スライドを確認する。</li>
+<li>公開用 <code>catalog.json</code> を書き出す。</li>
+</ol>
+<ul class="release-overview" id="release-overview" aria-label="公開対象の確認"></ul>
+<p id="release-base-status"></p>
+<p><button id="export" type="button" data-tone="save">公開用 catalog.json を書き出す</button></p>
+<h3 class="admin-step" id="release-title"><span class="step-label">STEP2</span> GitHubに反映・公開する</h3>
 <ol class="cloud-steps">
 <li>
-<h3><span class="cloud-step-number" aria-hidden="true">1</span><span aria-hidden="true">📁</span> 教材JSONをアップロードする</h3>
-<p>STEP7で書き出した <strong>catalog.json</strong> を、GitHubにログインして <strong>incoming/</strong> に置きます。</p>
+<h4><span class="cloud-step-number" aria-hidden="true">1</span><span aria-hidden="true">📁</span> 教材JSONをアップロードする</h4>
+<p>STEP1で書き出した <strong>catalog.json</strong> を、GitHubにログインして開発用リポジトリの <strong>incoming/</strong> に置きます。</p>
 <pre aria-label="開発用リポジトリの保存先">T-DX-learning-lab-dev/
 └─ incoming/
    └─ <strong>catalog.json</strong></pre>
@@ -321,21 +192,27 @@
 <a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/upload/main/incoming" target="_blank" rel="noopener noreferrer">アップロード画面を開く ↗</a>
 </li>
 <li>
-<h3><span class="cloud-step-number" aria-hidden="true">2</span><span aria-hidden="true">📝</span> 教材正本を更新する</h3>
-<p><strong>Run workflow</strong> で <strong>main</strong> を選んで実行します。実行結果の <strong>Summary</strong> で更新を確認します。</p>
+<h4><span class="cloud-step-number" aria-hidden="true">2</span><span aria-hidden="true">📝</span> 教材正本を更新する</h4>
+<p><strong>教材データを更新する</strong> の <strong>Run workflow</strong> で <strong>main</strong> を選んで実行します。実行結果の <strong>Summary</strong> で追加・変更を確認します。</p>
 <a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/update-catalog.yml" target="_blank" rel="noopener noreferrer">教材データを更新する ↗</a>
 </li>
 <li>
-<h3><span class="cloud-step-number" aria-hidden="true">3</span><span aria-hidden="true">🚀</span> 生徒用サイトに公開する</h3>
-<p><strong>dry-run</strong> で公開予定を確認します。問題がなければ、もう一度 <strong>Run workflow</strong> を開き <strong>publish</strong> を選びます。</p>
+<h4><span class="cloud-step-number" aria-hidden="true">3</span><span aria-hidden="true">🚀</span> 学習LABを公開する</h4>
+<p>まず <strong>dry-run</strong> で実行し、<strong>Summary</strong> の公開予定の差分を確認します。問題がなければ、もう一度 <strong>Run workflow</strong> を開き <strong>publish</strong> を選びます。</p>
 <a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">学習LABを公開する ↗</a>
 </li>
 </ol>
-<p><button id="step8-export" type="button">公開用 catalog.json を書き出す</button></p>
-<p><strong>システム・デザインを変更した場合</strong>は、開発用の <code>main</code> に反映後、③の公開操作から始めます。</p>
+<p><strong>システム・デザインを変更した場合</strong>や、GitHub上で生徒用教材を追加・更新した場合は、開発用の <code>main</code> に反映後、③の公開操作から始めます。</p>
 <p><a href="https://toyoda-yk.github.io/T-DX-learning-lab/" target="_blank" rel="noopener noreferrer">生徒用サイトを確認する ↗</a></p>
+<details><summary>バックアップと復元</summary>
+<p>このブラウザーの作業データ（登録した授業スライドを含む）を保存・復元します。復元すると同じIDの教材と設定が戻り、バックアップにない教材は残ります。</p>
+<div class="row"><button id="backup" type="button">教員用バックアップ</button><button id="previous-backup" type="button">変更直前のバックアップ</button></div>
+<label>教員用バックアップから復元する <input id="restore-file" type="file" accept=".json,application/json"></label>
+<label>対象の教材<select id="manage-lesson"></select></label>
+<div class="row"><button id="restore-release" type="button">選択教材を公開版から復元</button><button id="merge-exercises" type="button">公開版の未登録類題を追加</button></div>
+</details>
 <details><summary>古い作業データから作り直す</summary>
-<p>先に教員用バックアップを保存してください。このブラウザーの作業データを表示中の公開版で入れ替えた後、必要な教材の追加・編集をやり直します。</p>
+<p>先に教員用バックアップを保存してください。このブラウザーの作業データを表示中の公開版で入れ替えます。この端末だけに保存したスライドは引き継がれないため、必要なものは登録し直します。通常は「最新の公開版を取り込む」を使います。</p>
 <button id="reset-from-release" type="button">公開版で作業データを入れ替える</button>
 </details>
 <details><summary>旧方式（PCでの更新と手動アップロード）</summary>
@@ -370,15 +247,23 @@
 <label><input type="checkbox"> 公開元のブランチと保存先を確認し、配布物だけをコミットした</label>
 <label><input type="checkbox"> デプロイ成功後、生徒用サイトで変更内容と既存の教材を確認した</label>
 <button type="button" id="reset-release-checks">チェックをクリア</button></fieldset>
-<p><a href="https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub公式：Pagesの公開元</a> ／ <a href="https://docs.github.com/ja/repositories/working-with-files/managing-files/adding-a-file-to-a-repository" target="_blank" rel="noopener noreferrer">ファイルのアップロード</a></p></details></details>
-</section>
-<details class="panel" id="repo-settings" data-screen="library wizard publish" hidden><summary>教員用設定：GitHubの公開先</summary>
+<p><a href="https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub公式：Pagesの公開元</a> ／ <a href="https://docs.github.com/ja/repositories/working-with-files/managing-files/adding-a-file-to-a-repository" target="_blank" rel="noopener noreferrer">ファイルのアップロード</a></p></details>
+<details id="repo-settings"><summary>教員用設定：旧方式の公開先</summary>
 <form id="repo-form"><label>リポジトリURL<input type="url" id="repo-url" placeholder="https://github.com/所有者/リポジトリ"></label>
 <label>公開元ブランチ<input id="repo-branch" placeholder="Pages設定に表示されるブランチ名"></label>
 <label>公開元フォルダ<input id="repo-folder" placeholder="例：/ または /docs"></label>
 <p>URLだけでも登録できます。フォルダはリポジトリ直下を <code>/</code>、docs内を <code>/docs</code> と入力します。設定はこのブラウザーと教員用バックアップに保存されます。</p>
 <button>公開先を保存</button><p role="status" id="repo-status"></p></form></details>
-<div id="preview-area" data-screen="edit"></div>
-<small class="build-info" data-version="20261201205555864">Ver. 20261201205555864 ｜ 最終ビルド 2026/12/02 5:55:55 JST</small>
+</details>
+</section>
+<dialog class="slide-presentation" id="slide-presentation" aria-labelledby="slide-presentation-title">
+  <div class="slide-presentation-bar"><strong id="slide-presentation-title"></strong><div class="row">
+    <button type="button" id="slide-presentation-restart" data-tone="select">最初から</button>
+    <button type="button" id="slide-presentation-fullscreen" data-tone="select" hidden>全画面</button>
+    <button type="button" id="slide-presentation-close" data-tone="primary">授業を終了して一覧に戻る</button>
+  </div></div>
+  <div id="slide-presentation-content"></div>
+</dialog>
+<small class="build-info" data-version="20261201220332152">Ver. 20261201220332152 ｜ 最終ビルド 2026/12/02 7:03:32 JST</small>
 </main>
-<script type="module" src="./start.js?v=20261201205555864"></script></html>
+<script type="module" src="./start.js?v=20261201220332152"></script></html>

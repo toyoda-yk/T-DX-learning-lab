@@ -1,9 +1,9 @@
-import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261201205555864';
-import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261201205555864';
-import {experiment} from './experiment.js?v=20261201205555864';
-import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261201205555864';
+import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261201220332152';
+import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261201220332152';
+import {experiment} from './experiment.js?v=20261201220332152';
+import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261201220332152';
 
-import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261201205555864';
+import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261201220332152';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
@@ -38,7 +38,7 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
   app.innerHTML=`<section class="sub learning-page"><div class="crumb"><a href="./">TOPへ戻る</a> / ${esc(lesson.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p>
   <p>STEP1から順に取り組むのがおすすめです。必要なステップから始められます。</p>
   <nav class="actions" aria-label="復習メニュー">${learningViews.map(({id,label,art,description},index)=>`<a class="action-card" ${id===current.id?'aria-current="page"':''} href="?lesson=${encodeURIComponent(lesson.id)}&amp;view=${id}"><img src="${artBase}${art}.webp" alt=""><span class="action-title"><span class="step-label">STEP${index+1}</span>${label}</span><span class="action-description">${description}</span></a>`).join('')}</nav>
-  ${!onNavigate&&lesson.slides?.length?`<p><a href="${lessonSlidesUrl(lesson.id)}">授業スライドを見る</a></p>`:''}
+  ${!onNavigate&&lesson.slides?.length?slideReviewEntry(lesson):''}
   <div class="panel"><h2>${current.label}</h2><div class="row activity-selectors"><label>大問 <select id="group"></select></label><label>学習単位 <select id="question"></select></label></div><div id="activity"></div></div></section>`;
   if(onNavigate)app.querySelectorAll('nav a').forEach((link,index)=>{
     link.onclick=event=>{event.preventDefault();onNavigate(learningViews[index].id);};
@@ -119,17 +119,36 @@ function lessonSlidesUrl(lessonId,slideId){
   return esc('?'+params);
 }
 
+const slideReviewText='授業で使用した解説を、自分のペースでもう一度確認しよう。';
+
+// 公開済みの授業スライドだけが生徒用カタログに含まれる。STEP1～3とは別の復習用コンテンツとして案内する。
+function slideReviewEntry(lesson){
+  const slides=lesson.slides;
+  return `<section class="slide-review" aria-labelledby="slide-review-title">
+    <h2 id="slide-review-title">授業スライドで復習する</h2>
+    <p>${slideReviewText}</p>
+    <nav class="slide-review-list" aria-label="授業スライドを選ぶ">${slides.map(item=>
+      `<a class="button" href="${lessonSlidesUrl(lesson.id,item.id)}">${esc(item.title)}</a>`).join('')}</nav>
+  </section>`;
+}
+
 function showLessonSlides(app,lesson,slideId){
   const slides=lesson.slides||[];
   const slide=slideId?slides.find(item=>item.id===slideId):slides[0];
   const frame=slide&&lessonSlideFrameHtml(slide);
-  app.innerHTML=`<section class="sub learning-page">
+  app.innerHTML=`<section class="sub learning-page slide-review-page">
     <div class="crumb"><a href="./">TOPへ戻る</a> / <a href="?lesson=${encodeURIComponent(lesson.id)}">${esc(lesson.title)}</a></div>
-    <h1>授業スライド</h1>
-    ${slides.length?`<nav class="row" aria-label="授業スライド一覧">${slides.map(item=>
+    <h1>授業スライドで復習する</h1>
+    <p>${slideReviewText}</p>
+    ${slides.length>1?`<nav class="row" aria-label="授業スライド一覧">${slides.map(item=>
       `<a class="button" href="${lessonSlidesUrl(lesson.id,item.id)}"${item===slide?' aria-current="page"':''}>${esc(item.title)}</a>`).join('')}</nav>`:''}
-    ${frame||'<p>表示できる授業スライドがありません。</p>'}
+    ${frame?`<h2 class="slide-review-current">${esc(slide.title)}</h2><div class="slide-review-tools"><button type="button" data-slide-restart>最初から表示し直す</button></div>${frame}`:'<p>表示できる授業スライドがありません。</p>'}
   </section>`;
+  const restart=frame&&app.querySelector?.('[data-slide-restart]');
+  if(restart)restart.onclick=()=>{
+    const current=app.querySelector('.lesson-slide-frame');
+    if(current)current.outerHTML=lessonSlideFrameHtml(slide);
+  };
 }
 
 function coach(body,lesson,g,q){
