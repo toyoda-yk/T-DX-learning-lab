@@ -1,6 +1,6 @@
-import {lessonView} from './student.js?v=20261201220332152';
-import {esc,examCategory,examCategories} from './core.js?v=20261201220332152';
-import {bindTeacherLogin} from './teacher-access.js?v=20261201220332152';
+import {lessonView} from './student.js?v=20261207113750195';
+import {esc,examCategory,examCategories} from './core.js?v=20261207113750195';
+import {bindTeacherLogin} from './teacher-access.js?v=20261207113750195';
 const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
 const params=new URLSearchParams(location.search);

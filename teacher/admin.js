@@ -1,11 +1,15 @@
-import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261201220332152';
-import {examCategory,examCategories} from '../core.js?v=20261201220332152';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261201220332152';
-import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261201220332152';
-import {slideIdPattern,slideApproved,editableLesson,normalizeSlideId,slideIdFromFileName,slideTitleFromHtml,fileStem,teacherOnlyWords,lessonSlideChoices,rebaseOnRelease} from './slide-workspace.js?v=20261201220332152';
-import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261201220332152';
+import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261207113750195';
+import {examCategory,examCategories} from '../core.js?v=20261207113750195';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261207113750195';
+import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261207113750195';
+import {slideIdPattern,slideApproved,editableLesson,normalizeSlideId,slideIdFromFileName,slideTitleFromHtml,fileStem,teacherOnlyWords,lessonSlideChoices,rebaseOnRelease} from './slide-workspace.js?v=20261207113750195';
+import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261207113750195';
+import {mountGuide} from './guide.js?v=20261207113750195';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
-const key='learning-lab-teacher-v1'+(local?'':':'+new URL('../',location.href).pathname);
+const keySuffix=local?'':':'+new URL('../',location.href).pathname;
+const key='learning-lab-teacher-v1'+keySuffix;
+// 教材制作・運用ガイドのチェック状況は教材の作業データと別のキーに保存する。
+const guideKey='learning-lab-teacher-guide-v1'+keySuffix;
 const by=id=>document.getElementById(id);
 const releasedAt=new Date();
 const released=await fetch('../data/catalog.json',{cache:'no-store'}).then(r=>r.json());
@@ -646,4 +650,6 @@ by('repo-form').onsubmit=async e=>{
 by('reset-release-checks').onclick=()=>{
   for(const item of by('release-checks').querySelectorAll('input'))item.checked=false;
 };
+mountGuide({by,all:selector=>[...document.querySelectorAll(selector)],storage:localStorage,key:guideKey,
+  clipboard:globalThis.navigator?.clipboard,confirm:text=>confirm(text),makeOption:(label,value)=>new Option(label,value)});
 syncReleaseGuide();draw();navigate('home');
