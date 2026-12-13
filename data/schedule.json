@@ -1,0 +1,505 @@
+[
+  {
+    "id": "winter26-m2",
+    "name": "第2回模擬試験",
+    "note": "",
+    "events": [
+      {
+        "id": "exam5",
+        "key": "exam",
+        "start": "2026-12-10",
+        "end": "2026-12-10",
+        "group": "5",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "exam3",
+        "key": "exam",
+        "start": "2026-12-14",
+        "end": "2026-12-14",
+        "group": "3",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "release",
+        "key": "release",
+        "start": "2026-12-15",
+        "end": "2026-12-15",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "exam4",
+        "key": "exam",
+        "start": "2026-12-16",
+        "end": "2026-12-16",
+        "group": "4",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "paper5",
+        "key": "paper",
+        "start": "2026-12-17",
+        "end": "2026-12-17",
+        "group": "5",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "paper3",
+        "key": "paper",
+        "start": "2026-12-21",
+        "end": "2026-12-21",
+        "group": "3",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "paper4",
+        "key": "paper",
+        "start": "2026-12-23",
+        "end": "2026-12-23",
+        "group": "4",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "exam",
+        "title": "模擬試験を受験する",
+        "key": "exam",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "work",
+        "title": "やり直しプリントに取り組む",
+        "key": "",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "paper",
+        "title": "やり直し提出",
+        "key": "paper",
+        "due": true,
+        "detail": "自分のクラスの期限までにやり直しプリントを提出する。",
+        "group": ""
+      }
+    ]
+  },
+  {
+    "id": "winter26-m3",
+    "name": "第3回模擬試験",
+    "note": "解説を見る前に、必ず自力で問題を解き、Teamsへの提出を済ませましょう。",
+    "events": [
+      {
+        "id": "solo",
+        "key": "solo",
+        "start": "2026-12-28",
+        "end": "2026-12-31",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "release",
+        "key": "release",
+        "start": "2026-12-30",
+        "end": "2026-12-30",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "paper",
+        "key": "paper",
+        "start": "2027-01-08",
+        "end": "2027-01-08",
+        "group": "",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "solo",
+        "title": "自分で模擬試験に取り組む",
+        "key": "solo",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "teams",
+        "title": "Teams提出",
+        "key": "solo",
+        "due": true,
+        "detail": "回答後、Teamsで解答を提出する。",
+        "group": ""
+      },
+      {
+        "id": "release",
+        "title": "解説UP予定を確認し、公開後に解説を読む",
+        "key": "release",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "work",
+        "title": "やり直しプリントに取り組む",
+        "key": "",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "paper",
+        "title": "やり直し提出",
+        "key": "paper",
+        "due": true,
+        "detail": "自分のクラスの期限までにやり直しプリントを提出する。",
+        "group": ""
+      }
+    ]
+  },
+  {
+    "id": "winter26-m4",
+    "name": "第4回模擬試験",
+    "note": "解説を見る前に、必ず自力で問題を解き、Teamsへの提出を済ませましょう。",
+    "events": [
+      {
+        "id": "solo",
+        "key": "solo",
+        "start": "2027-01-07",
+        "end": "2027-01-11",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "release",
+        "key": "release",
+        "start": "2027-01-11",
+        "end": "2027-01-11",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "paper",
+        "key": "paper",
+        "start": "2027-01-12",
+        "end": "2027-01-12",
+        "group": "",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "solo",
+        "title": "自分で模擬試験に取り組む",
+        "key": "solo",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "teams",
+        "title": "Teams提出",
+        "key": "solo",
+        "due": true,
+        "detail": "回答後、Teamsで解答を提出する。",
+        "group": ""
+      },
+      {
+        "id": "release",
+        "title": "解説UP予定を確認し、公開後に解説を読む",
+        "key": "release",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "work",
+        "title": "やり直しプリントに取り組む",
+        "key": "",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "paper",
+        "title": "やり直し提出",
+        "key": "paper",
+        "due": true,
+        "detail": "自分のクラスの期限までにやり直しプリントを提出する。",
+        "group": ""
+      }
+    ]
+  },
+  {
+    "id": "winter26-pre24",
+    "name": "プレ模試❶（代ゼミ）",
+    "note": "",
+    "events": [
+      {
+        "id": "exam",
+        "key": "exam",
+        "start": "2026-12-24",
+        "end": "2026-12-25",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "send",
+        "key": "send",
+        "start": "2026-12-25",
+        "end": "2026-12-25",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "release",
+        "key": "release",
+        "start": "2026-12-27",
+        "end": "2026-12-27",
+        "group": "",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "exam",
+        "title": "プレ模試を受験する",
+        "key": "exam",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "send",
+        "title": "回答送信",
+        "key": "send",
+        "due": true,
+        "detail": "T-DXLab問題演習システムにも回答を送信する。",
+        "group": ""
+      },
+      {
+        "id": "release",
+        "title": "解説UP予定を確認し、公開後に解説を読む",
+        "key": "release",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "work",
+        "title": "各自でやり直しをする",
+        "key": "",
+        "due": false,
+        "detail": "",
+        "group": ""
+      }
+    ]
+  },
+  {
+    "id": "winter26-pre104",
+    "name": "プレ模試❷（河合塾）",
+    "note": "",
+    "events": [
+      {
+        "id": "exam",
+        "key": "exam",
+        "start": "2027-01-04",
+        "end": "2027-01-05",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "send",
+        "key": "send",
+        "start": "2027-01-05",
+        "end": "2027-01-05",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "release",
+        "key": "release",
+        "start": "2027-01-06",
+        "end": "2027-01-06",
+        "group": "",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "exam",
+        "title": "プレ模試を受験する",
+        "key": "exam",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "send",
+        "title": "回答送信",
+        "key": "send",
+        "due": true,
+        "detail": "T-DXLab問題演習システムにも回答を送信する。",
+        "group": ""
+      },
+      {
+        "id": "release",
+        "title": "解説UP予定を確認し、公開後に解説を読む",
+        "key": "release",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "work",
+        "title": "各自でやり直しをする",
+        "key": "",
+        "due": false,
+        "detail": "",
+        "group": ""
+      }
+    ]
+  },
+  {
+    "id": "winter26-pre112",
+    "name": "プレ模試❸（ベネッセ）",
+    "note": "",
+    "events": [
+      {
+        "id": "exam",
+        "key": "exam",
+        "start": "2027-01-12",
+        "end": "2027-01-13",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "send",
+        "key": "send",
+        "start": "2027-01-13",
+        "end": "2027-01-13",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "release",
+        "key": "release",
+        "start": "2027-01-14",
+        "end": "2027-01-14",
+        "group": "",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "exam",
+        "title": "プレ模試を受験する",
+        "key": "exam",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "send",
+        "title": "回答送信",
+        "key": "send",
+        "due": true,
+        "detail": "T-DXLab問題演習システムにも回答を送信する。",
+        "group": ""
+      },
+      {
+        "id": "release",
+        "title": "解説UP予定を確認し、公開後に解説を読む",
+        "key": "release",
+        "due": false,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "work",
+        "title": "各自でやり直しをする",
+        "key": "",
+        "due": false,
+        "detail": "",
+        "group": ""
+      }
+    ]
+  },
+  {
+    "id": "winter26-final",
+    "name": "大学入学共通テスト",
+    "note": "",
+    "events": [
+      {
+        "id": "final",
+        "key": "final",
+        "start": "2027-01-16",
+        "end": "2027-01-17",
+        "group": "",
+        "title": "",
+        "detail": ""
+      },
+      {
+        "id": "score",
+        "key": "score",
+        "start": "2027-01-18",
+        "end": "2027-01-18",
+        "group": "",
+        "title": "",
+        "detail": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "final",
+        "title": "共通テストを受験する",
+        "key": "final",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "score",
+        "title": "自己採点をする",
+        "key": "score",
+        "due": true,
+        "detail": "",
+        "group": ""
+      },
+      {
+        "id": "send",
+        "title": "回答送信",
+        "key": "score",
+        "due": true,
+        "detail": "T-DXLab問題演習システムにも回答を送信する。",
+        "group": ""
+      }
+    ]
+  }
+]

@@ -1,10 +1,11 @@
-import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261207113750195';
-import {examCategory,examCategories} from '../core.js?v=20261207113750195';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261207113750195';
-import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261207113750195';
-import {slideIdPattern,slideApproved,editableLesson,normalizeSlideId,slideIdFromFileName,slideTitleFromHtml,fileStem,teacherOnlyWords,lessonSlideChoices,rebaseOnRelease} from './slide-workspace.js?v=20261207113750195';
-import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261207113750195';
-import {mountGuide} from './guide.js?v=20261207113750195';
+import {mountPlannerEditor} from './planner.js?v=20261213071348172';
+import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261213071348172';
+import {examCategory,examCategories} from '../core.js?v=20261213071348172';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261213071348172';
+import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261213071348172';
+import {slideIdPattern,slideApproved,editableLesson,normalizeSlideId,slideIdFromFileName,slideTitleFromHtml,fileStem,teacherOnlyWords,lessonSlideChoices,rebaseOnRelease} from './slide-workspace.js?v=20261213071348172';
+import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261213071348172';
+import {mountGuide} from './guide.js?v=20261213071348172';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const keySuffix=local?'':':'+new URL('../',location.href).pathname;
 const key='learning-lab-teacher-v1'+keySuffix;
@@ -44,6 +45,7 @@ const message=t=>{by('message').textContent=t;};
 function navigate(next){
   document.querySelectorAll('[data-screen]').forEach(el=>{el.hidden=!el.dataset.screen.split(' ').includes(next);});
   by('admin-home').hidden=next==='home';
+  if(next==='planner')mountPlannerEditor(by('planner-editor'));
   if(next==='publish')drawReleaseOverview();
   if(next==='lesson')drawLessonLauncher();
   message('');
