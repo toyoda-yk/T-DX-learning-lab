@@ -1,7 +1,7 @@
-import {mountSchedule} from './schedule.js?v=20261213071348172';
-import {lessonView} from './student.js?v=20261213071348172';
-import {esc,examCategory,examCategories} from './core.js?v=20261213071348172';
-import {bindTeacherLogin} from './teacher-access.js?v=20261213071348172';
+import {mountSchedule} from './schedule.js?v=20261213094744645';
+import {lessonView} from './student.js?v=20261213094744645';
+import {esc,examCategory,examCategories} from './core.js?v=20261213094744645';
+import {bindTeacherLogin} from './teacher-access.js?v=20261213094744645';
 const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
 const params=new URLSearchParams(location.search);
@@ -37,7 +37,7 @@ function examSection(category,index){
 }
 function home(){
   return `<h1 class="sr">情報Ⅰ 学習LAB</h1><section class="hero"><picture><source media="(max-width: 500px)" srcset="./art/logo.webp"><img src="./art/banner.webp" alt="情報Ⅰ 学習LAB。分からないを、分かるに。分かるを、解けるに。"></picture></section>
-  <a class="schedule-link" href="?schedule"><small>MY MISSION</small>学習スケジュール <span aria-hidden="true">→</span></a>
+  <a class="schedule-link" href="?schedule"><small>MY MISSION</small><span><span class="calendar-icon" aria-hidden="true"></span>学習スケジュール</span> <span aria-hidden="true">→</span></a>
   <section class="section" id="exams"><span class="eyebrow">EXAM REVIEW</span><h2>試験のやり直し</h2>
     <p class="exam-intro">つまずいたところから考え直し、次は自力で解けるように。復習する試験を選んでください。</p>
     <div class="exam-grid">${examCategories.map(examSection).join('')}</div>

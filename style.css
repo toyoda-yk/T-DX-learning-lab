@@ -194,44 +194,83 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
 .schedule-link{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 0;padding:16px 4%;background:var(--yellow);border:4px solid;box-shadow:6px 6px var(--ink);font-size:clamp(20px,4vw,30px);font-weight:950;text-decoration:none;transform:rotate(-.5deg)}
 .schedule-link:hover{background:var(--cyan)}
 .schedule-link small{font-size:14px;letter-spacing:.09em}
-.planner h1{margin-top:1rem}
+.schedule-link{margin-bottom:28px}
+.calendar-icon{display:inline-block;width:1.12em;height:1em;vertical-align:-.1em;margin-right:.5em;border:.1em solid;border-radius:.16em;background:linear-gradient(var(--pink) 28%,var(--ink) 28% 39%,transparent 39%),radial-gradient(circle,var(--ink) 20%,transparent 24%) center .36em/.3em .27em white;position:relative}
+.calendar-icon:before,.calendar-icon:after{content:"";position:absolute;top:-.24em;left:15%;width:.12em;height:.34em;background:var(--ink);border-radius:1em}
+.calendar-icon:after{left:72%}
+.planner h1{margin-top:1rem;font-size:clamp(26px,5vw,36px)}
 .planner button[aria-pressed=false]{background:white;color:var(--ink)}
 .planner button[aria-pressed=true]{background:var(--yellow);color:var(--ink);box-shadow:3px 3px}
-.schedule-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--ink);border:3px solid;margin-bottom:1rem}
-.schedule-grid>strong{text-align:center;background:var(--ink);color:white}
-.schedule-day{background:white;padding:5px;min-height:74px;overflow-wrap:anywhere}
-.schedule-day>b span{display:none}
-.schedule-day[aria-current]{box-shadow:inset 0 0 0 4px var(--cyan)}
-.day-event{margin:4px 0;border:2px solid var(--ink);border-radius:6px;padding:5px;font-size:14px;line-height:1.45}
-.day-event summary,.mission summary{font-weight:900;cursor:pointer}
-.day-event p{margin:5px 0}
-.day-event .date-range{display:block;font-size:13px;font-weight:900}
-.planner .row a{font-weight:900;margin-left:auto}
-.planner h1{font-size:clamp(26px,5vw,36px)}
-.day-event.yellow,.caution{background:#ffe840}
-.day-event.pink{background:#ff9bca}
-.day-event.blue{background:#8ce8ff}
-.planner .green{display:block;background:#80edb0;color:var(--ink)}
-.day-event.purple{background:#6521bc;color:white;font-size:17px;box-shadow:3px 3px var(--ink);border-width:3px}
-.planner h2{margin-top:2rem;font:1000 clamp(28px,5vw,42px)/1.1 system-ui;letter-spacing:-.04em}
-.planner .total,.mission{border:3px solid;background:white;box-shadow:4px 4px;margin:15px 0;padding:14px}
-.planner .total{background:var(--cyan);font-weight:900;font-size:20px}
-.planner progress{accent-color:#781caa;width:min(155px,35vw);vertical-align:middle}
-.mission summary{font-size:19px}
-.mission label{display:block;padding:10px 0;border-top:1px dashed #aaa;cursor:pointer}
-.mission small{display:block;margin-left:30px;font-weight:600}
-.mission input{width:19px;height:19px;accent-color:#11844b;vertical-align:middle}
-.mission label:has(:checked){color:#24674a;background:#ebfff5}
-.planner .caution{margin-top:10px;padding:10px;font-weight:800}
+.mission-jump{margin-left:auto;padding:10px 18px;background:#ff86bf;border:3px solid;box-shadow:4px 4px;text-decoration:none;font-weight:1000;letter-spacing:.04em}
+.calendar-key,.task-tags{display:flex;flex-wrap:wrap;gap:6px 16px}
+.calendar-key{margin:20px 0 10px;font-size:15px;font-weight:800}
+.calendar-key i{display:inline-block;vertical-align:-2px;width:16px;height:16px;border:2px solid var(--ink);margin-right:5px}
+.calendar-tip{display:none}
+.calendar-scroll{overflow:auto;margin-bottom:14px;border:3px solid;background:#fff}
+.schedule-grid{min-width:812px}
+.calendar-week,.calendar-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calendar-head strong{text-align:center;padding:6px;background:#fff4b2}
+.calendar-week{grid-template-rows:36px repeat(var(--tracks),minmax(38px,auto));border-top:2px solid}
+.schedule-day{grid-row:1/-1;border-right:1px solid #bbb;padding:2px 8px;line-height:1.45;font-size:21px}
+.schedule-day.outside{background:#eeeff2}
+.schedule-day:first-child,.calendar-head strong:first-child{color:#ba1831}
+.schedule-day:nth-child(7),.calendar-head strong:last-child{color:#124fa6;border:0}
+.schedule-day[aria-current] b{background:#ffed62;border-radius:50%;padding:1px 5px;outline:2px solid}
+.planner .yellow{background:#ffe74b}
+.planner .pink{background:#ffa8cf}
+.planner .blue{background:#94eaff}
+.planner .green{background:#8ef0bd}
+.planner .purple{background:#6420b8;color:white}
+.planner .day-event{z-index:1;min-width:0;margin:0 3px 5px;padding:6px 3px;border:2px solid var(--ink);box-shadow:0 2px var(--ink);border-radius:6px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.day-event:hover,.mission-jump:hover{filter:brightness(.94);outline:2px solid var(--ink)}
+.day-event .green{display:inline-block;padding:2px 5px;border-radius:4px;margin-inline:4px;font-size:14px}
+.day-event.purple{font-size:18px;font-weight:1000;border-width:3px}
+.event-dialog{width:min(92%,460px);padding:22px;border:4px solid;box-shadow:7px 7px;overflow-wrap:anywhere}
+.event-dialog::backdrop{background:#15152988}
+.event-dialog h2{padding:12px;font-size:21px;border:2px solid var(--ink)}
+.event-dialog p{margin:12px 0}
+#missions{scroll-margin:16px;margin:36px 0 12px;font:1000 clamp(30px,5vw,46px)/1.1 system-ui;letter-spacing:-.04em}
+.planner .total,.mission{border:3px solid;background:white;box-shadow:5px 5px;margin:18px 0 26px}
+.planner .total{background:radial-gradient(#0002 1px,transparent 1px) 0 0/8px 8px,#73e8ff;font-size:21px;font-weight:950;padding:16px 22px}
+.mission-meter{display:flex;gap:12px;align-items:center;white-space:nowrap;font-size:16px}
+.mission-meter strong{font:1000 26px/1.15 system-ui}
+.total strong{font-size:clamp(38px,6vw,64px);letter-spacing:-.05em}
+.mission-meter progress{appearance:none;min-width:0;flex:1;width:120px;height:21px;border:3px solid var(--ink);border-radius:20px;background:white;overflow:hidden}
+.total progress{height:30px}
+.mission-meter progress::-webkit-progress-bar{background:white}
+.mission-meter progress::-webkit-progress-value{background:#00b876}
+.mission-meter progress::-moz-progress-bar{background:#00b876}
+.mission summary{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px;font-weight:950}
+.mission summary::-webkit-details-marker{display:none}
+.mission summary:after{content:'＋';font-size:22px}
+.mission[open] summary:after{content:'−'}
+.mission-no,.mission-status{background:var(--ink);color:white;padding:4px 10px;font-weight:950;transform:rotate(-2deg)}
+.mission-title{font-size:clamp(19px,3vw,24px);flex:1}
+.mission-status{order:3;flex-basis:100%;text-align:center;transform:none}
+.task-row{display:flex;gap:16px;padding:17px;border-top:2px solid;cursor:pointer;align-items:flex-start}
+.task-row input{width:30px;height:30px;flex:none;accent-color:#087543;margin:2px 0}
+.task-row:has(:checked){background:#e0faea}
+.task-copy{display:grid;gap:5px;font-size:17px;line-height:1.65}
+.task-copy b{font-size:20px;line-height:1.5}
+.task-tags:empty{display:none}
+.task-date{font-size:16px;font-weight:900;border:1.5px solid var(--ink);border-radius:5px;padding:2px 8px}
+.planner .caution{background:#fff194;padding:12px;font-weight:800;margin:12px;border-left:6px solid}
+@media(max-width:850px){
+  .calendar-tip{display:block;font-size:14px}
+  .mission .mission-meter{order:2;flex-basis:100%}
+  .mission summary:after{order:1}
+}
+@media(max-width:600px){
+  .schedule-link small{display:none}
+  .mission-jump{width:100%;text-align:center}
+  .planner .row{gap:7px}
+  .planner button[aria-pressed]{padding:8px 10px}
+  .planner .total{padding:12px;font-size:18px}
+  .task-row{padding:13px 10px;gap:10px}
+  .task-copy b{font-size:18px}
+  .mission summary{gap:8px;padding:10px}
+  .mission-no{font-size:13px}
+  .mission-title{flex-basis:55%}
+}
 #planner-editor fieldset{min-width:0;margin:14px 0;border:2px solid;padding:12px;background:white}
 #planner-editor label{min-width:0;max-width:100%}
-@media(max-width:760px){
-  .schedule-grid{display:block}
-  .schedule-grid>strong,.schedule-day:not(:has(details)),.schedule-link small{display:none}
-  .schedule-day{display:grid;grid-template-columns:50px 1fr;min-height:0;align-items:start;border-bottom:2px solid}
-  .schedule-day>b{grid-row:1/span 10;padding:7px 0}
-  .schedule-day>b span{display:inline;font-size:13px;margin-left:3px}
-  .day-event{grid-column:2;font-size:16px}
-  .planner .row{gap:7px}
-  .planner button{padding:8px 10px}
-}

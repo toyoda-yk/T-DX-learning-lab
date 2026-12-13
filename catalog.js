@@ -1,6 +1,6 @@
-import {safeUrl,examCategory,examCategories} from './core.js?v=20261213071348172';
-import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261213071348172';
-import {slideHtmlError} from './lesson-slides.js?v=20261213071348172';
+import {safeUrl,examCategory,examCategories} from './core.js?v=20261213094744645';
+import {experimentInputValid,runExperiment} from './experiment-models.js?v=20261213094744645';
+import {slideHtmlError} from './lesson-slides.js?v=20261213094744645';
 
 const coachFields=['coachId','first','focus','misconception','hints','check','reflection','context','foundation','reading','reasoning','materialsRequired','materialsNote','dependency'];
 const questionFields=['label','symbols','pages','goal'];
