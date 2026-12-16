@@ -1,4 +1,4 @@
-import {esc} from './core.js?v=20261216121836410';
+import {esc} from './core.js?v=20261216130134278';
 
 export const slideHtmlMaxBytes = 16 * 1024 * 1024;
 

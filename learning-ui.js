@@ -1,4 +1,4 @@
-import {esc} from './core.js?v=20261216121836410';
+import {esc} from './core.js?v=20261216130134278';
 
 const studyTones={focus:'◎',ask:'?',check:'✓',paper:'▤'};
 export function studyPanel(title,tone,html,step){
