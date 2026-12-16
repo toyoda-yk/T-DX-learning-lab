@@ -1,11 +1,11 @@
-import {mountPlannerEditor} from './planner.js?v=20261216130134278';
-import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261216130134278';
-import {examCategory,examCategories} from '../core.js?v=20261216130134278';
-import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261216130134278';
-import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261216130134278';
-import {slideIdPattern,slideApproved,editableLesson,normalizeSlideId,slideIdFromFileName,slideTitleFromHtml,fileStem,teacherOnlyWords,lessonSlideChoices,rebaseOnRelease} from './slide-workspace.js?v=20261216130134278';
-import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261216130134278';
-import {mountGuide} from './guide.js?v=20261216130134278';
+import {mountPlannerEditor} from './planner.js?v=20261216145541516';
+import {validate,publicCatalog,syncExercises,missingExercises,missingSlides,checkCatalogFileSize} from '../catalog.js?v=20261216145541516';
+import {examCategory,examCategories} from '../core.js?v=20261216145541516';
+import {catalogInventory,catalogLoss} from '../catalog-inventory.js?v=20261216145541516';
+import {lessonSlideFrameHtml,slideHtmlError,slideHtmlMaxBytes} from '../lesson-slides.js?v=20261216145541516';
+import {slideIdPattern,slideApproved,editableLesson,normalizeSlideId,slideIdFromFileName,slideTitleFromHtml,fileStem,teacherOnlyWords,lessonSlideChoices,rebaseOnRelease} from './slide-workspace.js?v=20261216145541516';
+import {openTeacherCatalogStorage} from './catalog-storage.js?v=20261216145541516';
+import {mountGuide} from './guide.js?v=20261216145541516';
 const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
 const keySuffix=local?'':':'+new URL('../',location.href).pathname;
 const key='learning-lab-teacher-v1'+keySuffix;
@@ -42,9 +42,15 @@ if(releaseBase&&data.importBase!==releaseBase){
 let saving=false;
 const message=t=>{by('message').textContent=t;};
 
+// ガイドのSTEPから別の画面を開いたときは、そのSTEPへ戻るボタンを表示する。
+let screenNow='home';
+let guideReturn='';
 function navigate(next){
   document.querySelectorAll('[data-screen]').forEach(el=>{el.hidden=!el.dataset.screen.split(' ').includes(next);});
   by('admin-home').hidden=next==='home';
+  screenNow=next;
+  if(next==='home'||next==='guide')guideReturn='';
+  by('guide-back').hidden=!guideReturn;
   if(next==='planner')mountPlannerEditor(by('planner-editor'));
   if(next==='publish')drawReleaseOverview();
   if(next==='lesson')drawLessonLauncher();
@@ -60,8 +66,20 @@ function go(next){
   if(next==='slides'){openSlides();return;}
   navigate(next);
 }
-document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>go(button.dataset.go));
+document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
+  go(button.dataset.go);
+  const back=button.dataset.guideReturn;
+  if(back&&screenNow===button.dataset.go&&screenNow!=='guide'){
+    guideReturn=back;
+    by('guide-back').hidden=false;
+  }
+});
 by('admin-home').onclick=()=>go('home');
+by('guide-back').onclick=()=>{
+  const target=guideReturn;
+  go('guide');
+  if(screenNow==='guide')by(target)?.scrollIntoView?.();
+};
 
 function publishableLesson(lesson){return slideApproved(lesson)&&examCategories.includes(examCategory(lesson.category));}
 function releaseIsCurrent(){

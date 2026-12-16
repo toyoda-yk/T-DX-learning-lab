@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261216130134278">
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>情報Ⅰ 学習LAB 教員用管理</title><link rel="stylesheet" href="../style.css?v=20261216145541516">
 <style>
   .admin-menu {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:20px 0}
   .admin-menu button {display:block;width:100%;text-align:left;padding:17px;line-height:1.5}
@@ -86,41 +86,122 @@
   .admin-top details{margin-block:12px}
   .admin-guide-entry {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-block:22px 8px;padding-top:14px;border-top:2px dashed #999}
   .admin-guide-entry p {margin:0;font-size:14px}
+  /* 教材制作・運用ガイド：青＝資料・参照、黄＝AI依頼・プロンプト、ピンク＝確認・編集、緑＝保存・公開、灰＝補足 */
+  .admin-top [data-tone="nav"] {--action:#fff}
+  .admin-top #guide-back[hidden] {display:none}
   .guide {overflow-wrap:anywhere}
-  .guide h3 {display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:clamp(1.15rem,2.4vw,1.45rem);margin-top:1.6rem}
-  .guide h3 .step-label {margin:0}
-  .guide-count {font-size:14px;font-weight:900;border:2px solid var(--ink);background:white;padding:0 6px}
+  .guide [data-kind="source"] {--kind:#00c9ed;--kind-tint:#e5fbff}
+  .guide [data-kind="ai"] {--kind:#ffe500;--kind-tint:#fff9d8}
+  .guide [data-kind="check"] {--kind:#ff77b9;--kind-tint:#fff0f7}
+  .guide [data-kind="save"] {--kind:#3cbf55;--kind-tint:#ecfbe8}
+  .guide [data-kind="note"] {--kind:#9a9a9a;--kind-tint:#f2f2f2}
+  .guide .button[data-tone] {background:var(--action,#eee)}
+  .guide .button[data-tone]:hover {background:var(--action,#eee);box-shadow:1px 1px var(--ink);transform:translate(1px,1px)}
+  .guide .button small {display:block;font-size:13px;font-weight:700}
+  .guide [id^="guide-phase-"],.guide [id^="guide-step-"],.guide #guide-progress,.guide #guide-publish-compare {scroll-margin-top:12px}
   .guide-note {padding:10px 14px;border-inline-start:6px solid var(--ink);background:#e5fbff}
   .guide-warning {padding:10px 14px;border-inline-start:6px solid #951044;background:#ffe8f1}
-  .guide-toc {display:flex;flex-wrap:wrap;gap:6px 14px;margin-block:10px 16px}
-  .guide-progress {border:3px solid var(--ink);box-shadow:4px 4px var(--ink);background:#fff5af;padding:clamp(12px,2vw,18px);margin-block:14px}
-  .guide-progress select,.guide-progress input {max-width:100%}
-  .guide-progress form {display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-block:10px}
-  .guide-progress form label {flex:1 1 16rem}
-  .guide-progress form input {display:block;width:100%}
-  .guide-phase {border:2px solid var(--ink);background:white;padding:clamp(12px,2vw,18px);margin-block:14px}
-  .guide-phase h3 {margin-top:0}
-  .guide-checks {list-style:none;padding:0;margin:.6rem 0 0;display:grid;gap:6px}
-  .guide-checks label {display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:2px solid #ccc;background:#fffdf3;min-height:44px}
+  .guide-aside {padding:8px 12px;border-inline-start:6px solid #9a9a9a;background:#f2f2f2;font-size:15px}
+  .guide-legend {display:flex;flex-wrap:wrap;gap:6px 10px;list-style:none;padding:0;margin:10px 0 16px;font-size:14px;font-weight:800}
+  .guide-legend li {border:2px solid var(--ink);padding:1px 8px;background:linear-gradient(90deg,var(--kind) 6px,transparent 6px),var(--kind-tint);padding-inline-start:14px}
+  .guide-progress {border:3px solid var(--ink);box-shadow:4px 4px var(--ink);background:#fffbe0;padding:clamp(12px,2vw,20px);margin-block:14px}
+  .guide-progress h3 {margin-top:0}
+  .guide-progress-head {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px 20px;align-items:center}
+  .guide-current-exam {margin:0}
+  .guide-current-exam small {display:block;font-size:13px;font-weight:800}
+  .guide-current-exam strong {font-size:clamp(20px,2.6vw,26px);line-height:1.3}
+  .guide-meter {display:flex;align-items:center;gap:12px}
+  .guide-meter progress {flex:1;min-width:0;height:24px;-webkit-appearance:none;appearance:none;border:2px solid var(--ink);background:white;color:#3cbf55}
+  .guide-meter progress::-webkit-progress-bar {background:white}
+  .guide-meter progress::-webkit-progress-value {background:#3cbf55}
+  .guide-meter progress::-moz-progress-bar {background:#3cbf55}
+  .guide-meter strong {font:900 clamp(24px,3vw,32px)/1 Arial,sans-serif}
+  #guide-summary {font-weight:800;margin-block:8px}
+  .guide-exam-controls {display:flex;flex-wrap:wrap;align-items:end;gap:8px 18px;margin-block:10px}
+  .guide-exam-controls select,.guide-exam-controls input {display:block;max-width:100%}
+  .guide-exam-controls form {display:flex;flex-wrap:wrap;align-items:end;gap:8px;flex:1 1 22rem}
+  .guide-exam-controls form label {flex:1 1 14rem}
+  .guide-exam-controls form input {width:100%}
+  .guide-flow-title {margin:16px 0 6px;font-size:clamp(1rem,2vw,1.15rem)}
+  .guide-flow {list-style:none;padding:0;margin:6px 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+  .guide-flow li {position:relative;min-width:0}
+  .guide-flow a {display:flex;flex-direction:column;gap:3px;height:100%;padding:10px;border:2px solid var(--ink);background:white;text-decoration:none;box-shadow:3px 3px var(--ink)}
+  .guide-flow a:hover {transform:translate(1px,1px);box-shadow:2px 2px var(--ink)}
+  .guide-flow a:hover strong {text-decoration:underline}
+  .guide-flow a:has([data-state="done"]) {background:#ecfbe8}
+  .guide-flow a:has([data-state="doing"]) {background:#fff9d8}
+  .guide-flow .step-label {margin:0}
+  .guide-flow strong {font-size:15px;line-height:1.35}
+  .guide-flow small {font-size:12px;font-weight:700}
+  .guide-flow-meta {display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
+  @media(min-width:1000px){.guide-flow{grid-template-columns:repeat(6,minmax(0,1fr))}.guide-flow li:not(:last-child)::after{content:"▶";position:absolute;inset-inline-end:-11px;top:50%;transform:translateY(-50%);font-size:11px;z-index:1}}
+  .guide-count,.guide-state,.guide-step-state {display:inline-block;font-size:13px;font-weight:900;border:2px solid var(--ink);background:white;padding:0 6px;line-height:1.5}
+  .guide-state[data-state="done"],.guide-step-state[data-state="done"] {background:#c9f1c2}
+  .guide-state[data-state="done"]::before,.guide-step-state[data-state="done"]::before {content:"✓ "}
+  .guide-state[data-state="doing"],.guide-step-state[data-state="doing"] {background:#ffe500}
+  .guide-state[data-state="todo"],.guide-step-state[data-state="todo"] {border-style:dashed}
+  .guide-next {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-block:10px}
+  .guide-next span {font-weight:800}
+  .guide-phase {border:3px solid var(--ink);background:white;padding:clamp(12px,2vw,20px);margin-block:24px;box-shadow:5px 5px var(--ink)}
+  .guide-phase-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+  .guide-phase-head h3 {display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0;font-size:clamp(1.3rem,2.8vw,1.7rem)}
+  .guide-phase-head .step-label {margin:0;font-size:1rem;padding:3px 10px}
+  .guide-phase-meta {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+  .guide-tool {font-size:14px;font-weight:900;border:2px solid var(--ink);background:#151515;color:white;padding:0 8px;line-height:1.5}
+  .guide-phase-foot {margin:12px 0 0;font-size:14px;font-weight:700;text-align:end}
+  .guide-step {margin-block:14px;padding:clamp(10px,2vw,16px) clamp(12px,2vw,18px);padding-inline-start:calc(10px + clamp(12px,2vw,18px));border:2px solid var(--ink);background:linear-gradient(90deg,var(--kind) 10px,transparent 10px),var(--kind-tint)}
+  .guide-step > :last-child {margin-bottom:0}
+  .guide-step h4 {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 .6rem;font-size:clamp(1.05rem,2vw,1.25rem);line-height:1.35}
+  .guide-step h5 {margin:1rem 0 .3rem;font-size:1.05rem}
+  .guide-step-label {display:inline-block;border:2px solid var(--ink);background:white;padding:0 8px;font:900 .9rem/1.5 Arial,sans-serif;letter-spacing:.04em;box-shadow:2px 2px var(--ink)}
+  .guide-kind {display:inline-block;font-size:12px;font-weight:900;border:2px solid var(--ink);background:var(--kind);padding:0 6px;line-height:1.5}
+  .guide-actions {display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin-block:10px}
+  .guide-actions .button,.guide-actions button {text-align:left}
+  .guide-ops {display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;list-style:none;padding:0;margin:.6rem 0}
+  .guide-ops li {position:relative;border:2px solid var(--ink);background:white;padding:1px 10px;font:800 15px/1.5 Arial,"Yu Gothic",Meiryo,sans-serif}
+  .guide-ops li+li::before {content:"→";position:absolute;inset-inline-start:-20px;font-weight:900}
+  .guide-field {margin-block:10px;font-weight:800}
+  .guide-field input,.guide-field select {display:block;width:min(100%,36rem);margin-top:4px;border:2px solid var(--ink);background:white}
+  .guide-field-note:empty {display:none}
+  .guide-field-note {font-weight:800;color:#951044}
+  .guide-fill {padding:8px 12px;border:2px dashed var(--ink);background:white;margin-block:10px}
+  .guide-fill p {margin-bottom:.3rem}
+  .guide-fill ul {margin:0;padding-inline-start:1.2em}
+  .guide-prompt {margin-block:12px;border:3px solid var(--ink);background:#fff9d8;box-shadow:4px 4px var(--ink);padding:clamp(12px,2vw,18px)}
+  .guide-prompt h5 {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 .6rem;font-size:clamp(1.05rem,2vw,1.2rem);line-height:1.4}
+  .guide-prompt-label {display:inline-block;background:#ffe500;border:2px solid var(--ink);padding:1px 10px;font:900 1rem/1.4 Arial,sans-serif;letter-spacing:.04em;transform:skew(-6deg);box-shadow:2px 2px var(--ink)}
+  .guide-prompt-meta {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0 0 10px;font-size:15px}
+  .guide-prompt-meta dt {font-weight:900}
+  .guide-prompt-meta dt::before {content:"■ "}
+  .guide-prompt-meta dd {margin:0}
+  @media(max-width:560px){.guide-prompt-meta{grid-template-columns:minmax(0,1fr)}.guide-prompt-meta dd{margin-bottom:6px}}
+  .guide-copy {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .guide-copy span {font-weight:800}
+  .guide-blanks {font-size:14px;font-weight:700;margin:8px 0}
+  .guide-blanks:empty {display:none}
+  .guide-prompt-full summary {font-size:15px;margin-top:4px}
+  .guide-prompt textarea {display:block;width:100%;min-height:14rem;font:inherit;font-size:15px;line-height:1.6;margin-block:8px;padding:8px;border:2px solid var(--ink);background:white}
+  .guide-checks {list-style:none;padding:0;margin:.8rem 0 0;display:grid;gap:6px}
+  .guide-checks label {display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:2px solid var(--ink);background:white;min-height:44px}
   .guide-checks input {flex:none;inline-size:22px;block-size:22px;margin:2px 0 0}
   .guide-checks input:checked + span {text-decoration:line-through;text-decoration-thickness:2px}
-  .guide-table {overflow-x:auto}
-  .guide-table table {border-collapse:collapse;width:100%;min-width:34rem}
+  .guide-checks label:has(input:checked) {background:#ecfbe8}
+  .guide-checks label:has(input:focus-visible) {outline:3px solid #4231bf;outline-offset:2px}
+  .guide-table {overflow-x:auto;margin-block:10px}
+  .guide-table table {border-collapse:collapse;width:100%;min-width:34rem;background:white}
+  .guide-table caption {text-align:start;font-weight:900;margin-bottom:4px}
   .guide-table th,.guide-table td {border:2px solid var(--ink);padding:.4rem .6rem;text-align:start;vertical-align:top}
   .guide-table thead {background:#d3faff}
-  .guide-prompts {display:grid;gap:14px}
-  .guide-prompts article {border:2px solid var(--ink);background:white;padding:clamp(12px,2vw,18px)}
-  .guide-prompts h4 {margin:0 0 .3rem;font-size:clamp(1.05rem,2vw,1.2rem)}
-  .guide-prompts textarea {display:block;width:100%;min-height:14rem;font:inherit;font-size:15px;line-height:1.6;margin-block:8px;padding:8px;border:2px solid var(--ink);background:#f8f8f8}
+  .guide-appendix {border:2px solid #9a9a9a;background:#f2f2f2;padding:8px 14px}
   .guide-links {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;list-style:none;padding:0}
   .guide-links a {display:block;height:100%}
-  .guide-links small {display:block;font-weight:700}
 </style>
 <main class="wrap sub admin-top" hidden>
 <div class="row"><a href="../">学習LAB TOPへ戻る</a><button type="button" id="teacher-logout">ログアウト</button></div>
 <h1>教員用TOP</h1>
 <p>パスワードは誤操作防止用です。個人情報や機密データは入力しないでください。</p>
 <button type="button" id="admin-home" hidden>← 教員用TOP</button>
+<button type="button" id="guide-back" data-tone="select" hidden>← 教材制作・運用ガイドに戻る</button>
 <p id="message" role="status" style="white-space:pre-wrap"></p>
 <section class="admin-purpose" data-screen="home">
 <h2>授業をする</h2>
@@ -295,57 +376,156 @@
 </section>
 <section class="panel guide" data-screen="guide" hidden aria-labelledby="guide-title">
 <h2 id="guide-title">教材制作・運用ガイド</h2>
-<p>新しい試験（模擬試験・模試・定期考査）の教材を作るときの、教員の作業手順です。生徒用学習教材（AI伴走学習・解説Webアプリ・確認・類題演習）はAIに依頼して開発用リポジトリで作り、授業スライドは T-DX Lesson Slides で作って、この教員用画面から公開します。</p>
-<p class="guide-note">このガイドは教員向けの操作マニュアルです。AIが守る制作ルールの正本は、開発用リポジトリの <a href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md ↗</a> です。AIには下のプロンプトで AGENTS.md を読むよう依頼します。教員がコマンドを入力する必要はありません。</p>
-<nav class="guide-toc" aria-label="ガイドの目次"><a href="#guide-phase-1">PHASE1 資料</a><a href="#guide-phase-2">PHASE2 分析・設計</a><a href="#guide-phase-3">PHASE3 教材制作</a><a href="#guide-phase-4">PHASE4 教材公開</a><a href="#guide-phase-5">PHASE5 スライド制作</a><a href="#guide-phase-6">PHASE6 スライド公開</a><a href="#guide-prompts">プロンプト</a><a href="#guide-links">リンク</a></nav>
+<p>新しい試験（模擬試験・模試・定期考査）の教材を、画面の上から順に操作しながら作るためのガイドです。生徒用学習教材（AI伴走学習・解説Webアプリ・確認・類題演習）はAIに依頼して開発用リポジトリで作り、授業スライドは T-DX Lesson Slides で作って、この教員用画面から公開します。</p>
+<p class="guide-note">このガイドは教員向けの操作マニュアルです。AIが守る制作ルールの正本は、開発用リポジトリの <a href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md ↗</a> です。AIには各STEPのプロンプトで AGENTS.md を読むよう依頼します。</p>
+<ul class="guide-legend" aria-label="色の見方">
+<li data-kind="source">青：資料・参照先</li>
+<li data-kind="ai">黄：AI依頼・プロンプト</li>
+<li data-kind="check">ピンク：確認・編集</li>
+<li data-kind="save">緑：保存・公開</li>
+<li data-kind="note">灰：補足</li>
+</ul>
 
-<section class="guide-progress" aria-labelledby="guide-progress-title">
-<h3 id="guide-progress-title">チェックリストの記録</h3>
-<p>各PHASEのチェック状況を、試験・教材ごとにこのブラウザーへ保存します。教材や授業スライドの保存データとは別に保存され、互いに影響しません。別の端末には引き継がれません。</p>
-<label>記録する試験・教材 <select id="guide-exam"></select></label>
-<form id="guide-new"><label>新しい試験・教材の名前<input id="guide-exam-name" placeholder="例：2026年度 第2回模擬試験" autocomplete="off"></label><button type="submit" data-tone="primary">新しい試験の準備を始める</button></form>
+<section class="guide-progress" id="guide-progress" aria-labelledby="guide-progress-title">
+<h3 id="guide-progress-title">進捗の記録</h3>
+<div class="guide-progress-head">
+<p class="guide-current-exam"><small>制作中の試験・教材</small><strong id="guide-current"></strong></p>
+<div class="guide-meter"><progress id="guide-bar" max="35" value="0" aria-label="全体の達成率"></progress><strong id="guide-percent">0%</strong></div>
+</div>
 <p id="guide-summary"></p>
+<div class="guide-exam-controls">
+<label>記録する試験・教材を切り替える <select id="guide-exam"></select></label>
+<form id="guide-new"><label>新しい試験・教材の名前<input id="guide-exam-name" placeholder="例：2026年度 第2回模擬試験" autocomplete="off"></label><button type="submit" data-tone="save">新しい試験の準備を始める</button></form>
+</div>
+<p class="guide-aside">チェック状況は試験・教材ごとにこのブラウザーへ保存します。教材や授業スライドの保存データとは別に保存され、互いに影響しません。別の端末には引き継がれません。</p>
+<h4 class="guide-flow-title">PHASE1～6の全体フロー</h4>
+<ol class="guide-flow" aria-label="PHASE1～6の全体フロー（選ぶとそのPHASEへ移動します）">
+<li><a href="#guide-phase-1"><span class="step-label">PHASE1</span><strong>必要な資料の準備</strong><small>手元のPC</small><span class="guide-flow-meta"><span class="guide-count" data-guide-count="p1"></span><span class="guide-state" data-guide-state="p1"></span></span></a></li>
+<li><a href="#guide-phase-2"><span class="step-label">PHASE2</span><strong>問題分析・教材設計</strong><small>ChatGPT</small><span class="guide-flow-meta"><span class="guide-count" data-guide-count="p2"></span><span class="guide-state" data-guide-state="p2"></span></span></a></li>
+<li><a href="#guide-phase-3"><span class="step-label">PHASE3</span><strong>生徒用教材の制作・検証</strong><small>Codex／Claude Code</small><span class="guide-flow-meta"><span class="guide-count" data-guide-count="p3"></span><span class="guide-state" data-guide-state="p3"></span></span></a></li>
+<li><a href="#guide-phase-4"><span class="step-label">PHASE4</span><strong>生徒用教材の公開</strong><small>GitHub</small><span class="guide-flow-meta"><span class="guide-count" data-guide-count="p4"></span><span class="guide-state" data-guide-state="p4"></span></span></a></li>
+<li><a href="#guide-phase-5"><span class="step-label">PHASE5</span><strong>授業スライドの制作・登録</strong><small>T-DX Lesson Slides</small><span class="guide-flow-meta"><span class="guide-count" data-guide-count="p5"></span><span class="guide-state" data-guide-state="p5"></span></span></a></li>
+<li><a href="#guide-phase-6"><span class="step-label">PHASE6</span><strong>授業スライドの公開</strong><small>教員用画面・GitHub</small><span class="guide-flow-meta"><span class="guide-count" data-guide-count="p6"></span><span class="guide-state" data-guide-state="p6"></span></span></a></li>
+</ol>
+<div class="guide-next"><button type="button" id="guide-next" data-tone="nav">次の未完了項目へ移動する ↓</button><span id="guide-next-label" role="status"></span></div>
+<p class="guide-aside">作業の順番は強制しません。どのPHASEからでも開いてチェックできます。チェックが一部だけのPHASE・STEPは「作業中」、すべて済んだものは「作業済み」と表示します。</p>
 <div class="row"><button type="button" id="guide-reset" data-tone="secondary">この試験のチェックを初期化</button><button type="button" id="guide-remove" data-tone="danger">この試験の記録を削除</button></div>
 <p id="guide-status" role="status"></p>
 </section>
 
-<article class="guide-phase" id="guide-phase-1">
-<h3><span class="step-label">PHASE1</span> 必要な資料の準備 <span class="guide-count" data-guide-count="p1"></span></h3>
+<article class="guide-phase" id="guide-phase-1" aria-labelledby="guide-phase-1-title">
+<header class="guide-phase-head">
+<h3 id="guide-phase-1-title"><span class="step-label">PHASE1</span> 必要な資料の準備</h3>
+<p class="guide-phase-meta"><span class="guide-tool">作業場所：手元のPC</span><span class="guide-count" data-guide-count="p1"></span><span class="guide-state" data-guide-state="p1"></span></p>
+</header>
+<section class="guide-step" id="guide-step-1-1" data-kind="source" aria-labelledby="guide-step-1-1-title">
+<h4 id="guide-step-1-1-title"><span class="guide-step-label">STEP 1-1</span> <span class="guide-step-title">資料3点を用意する</span> <span class="guide-kind">資料・参照</span> <span class="guide-step-state" data-guide-step-state="1-1"></span></h4>
 <div class="guide-table"><table>
 <thead><tr><th scope="col">資料</th><th scope="col">用途</th><th scope="col">使う作業</th></tr></thead>
 <tbody>
-<tr><th scope="row">問題用紙PDF</th><td>大問・小問・解答記号・冊子ページの照合。AI伴走で生徒が見る箇所の指定。</td><td>PHASE2 分析、PHASE3 教材制作、PHASE5 授業スライド</td></tr>
-<tr><th scope="row">公式正解・解説PDF</th><td>正解と根拠の照合。ヒント・類題・授業スライドの説明が正しいかの確認。</td><td>PHASE2 分析、PHASE3 教材制作、PHASE5 授業スライド</td></tr>
-<tr><th scope="row">小問別分析Excel<br><small>T-DX Lab☆問題演習から出力</small></th><td>正答率・配点・誤答の傾向から、重点設問とつまずきの原因を分析。</td><td>PHASE2 分析（必要に応じてPHASE3）</td></tr>
+<tr><th scope="row">問題用紙PDF</th><td>大問・小問・解答記号・冊子ページの照合。AI伴走で生徒が見る箇所の指定。</td><td><a href="#guide-step-2-2">PHASE2 STEP 2-2</a>（ChatGPTに添付）<br><a href="#guide-step-3-1">PHASE3 STEP 3-1・3-2</a>（AIに渡す）<br><a href="#guide-step-5-1">PHASE5 STEP 5-1</a>（授業スライドの制作）</td></tr>
+<tr><th scope="row">公式正解・解説PDF</th><td>正解と根拠の照合。ヒント・類題・授業スライドの説明が正しいかの確認。</td><td><a href="#guide-step-2-2">PHASE2 STEP 2-2</a>（ChatGPTに添付）<br><a href="#guide-step-3-1">PHASE3 STEP 3-1・3-2</a>（AIに渡す）<br><a href="#guide-step-5-1">PHASE5 STEP 5-1</a>・<a href="#guide-step-5-3">5-3</a>（授業スライドの制作・確認）</td></tr>
+<tr><th scope="row">小問別分析Excel<br><small>T-DX Lab☆問題演習から出力</small></th><td>正答率・配点・誤答の傾向から、重点設問とつまずきの原因を分析。</td><td><a href="#guide-step-2-2">PHASE2 STEP 2-2</a>（ChatGPTに添付）<br>必要に応じて <a href="#guide-step-3-1">PHASE3 STEP 3-1・3-2</a></td></tr>
 </tbody></table></div>
-<p class="guide-warning">資料は手元のPCで保管します。GitHub（非公開の開発用リポジトリを含む）にはアップロード・コミットしません。正答率などの集計値は教員用の参考で、生徒向けの文章には入れません。</p>
 <ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p1-problem"><span>問題用紙PDFを用意した</span></label></li>
 <li><label><input type="checkbox" data-guide-item="p1-answer"><span>公式正解・解説PDFを用意した</span></label></li>
 <li><label><input type="checkbox" data-guide-item="p1-analysis"><span>T-DX Lab☆問題演習から小問別分析Excelを出力した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-1-2" data-kind="check" aria-labelledby="guide-step-1-2-title">
+<h4 id="guide-step-1-2-title"><span class="guide-step-label">STEP 1-2</span> <span class="guide-step-title">利用許諾・個人情報を確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="1-2"></span></h4>
+<p class="guide-warning">資料は手元のPCで保管します。GitHub（非公開の開発用リポジトリを含む）にはアップロード・コミットしません。正答率などの集計値は教員用の参考で、生徒向けの文章には入れません。</p>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p1-rights"><span>資料の利用許諾と学校の情報管理ルールを確認した</span></label></li>
 <li><label><input type="checkbox" data-guide-item="p1-privacy"><span>分析Excelに氏名など個人を特定できる情報が含まれていないことを確認した（含まれる場合は除いた）</span></label></li>
 </ul>
+</section>
+<p class="guide-phase-foot"><a href="#guide-progress">↑ 進捗と全体フローに戻る</a></p>
 </article>
 
-<article class="guide-phase" id="guide-phase-2">
-<h3><span class="step-label">PHASE2</span> ChatGPTでの問題分析・教材設計 <span class="guide-count" data-guide-count="p2"></span></h3>
-<p>正答率、配点、設問の重要度、つまずきの原因を分析し、重点設問と制作方針を決めます。結果は「教材設計メモ」として保存し、PHASE3とPHASE5でAIに渡します。</p>
+<article class="guide-phase" id="guide-phase-2" aria-labelledby="guide-phase-2-title">
+<header class="guide-phase-head">
+<h3 id="guide-phase-2-title"><span class="step-label">PHASE2</span> 問題分析・教材設計</h3>
+<p class="guide-phase-meta"><span class="guide-tool">使用するAI：ChatGPT</span><span class="guide-count" data-guide-count="p2"></span><span class="guide-state" data-guide-state="p2"></span></p>
+</header>
+<p>正答率、配点、設問の重要度、つまずきの原因を分析し、重点設問と制作方針を決めます。結果は「教材設計メモ」として保存します。</p>
+<p class="guide-note"><strong>教材設計メモは2回使います。</strong>PHASE3（<a href="#guide-step-3-2">STEP 3-2</a> 生徒用教材の制作）と、PHASE5（<a href="#guide-step-5-2">STEP 5-2</a> 授業スライドの制作）の両方でAIに渡します。</p>
+<section class="guide-step" id="guide-step-2-1" data-kind="ai" aria-labelledby="guide-step-2-1-title">
+<h4 id="guide-step-2-1-title"><span class="guide-step-label">STEP 2-1</span> <span class="guide-step-title">試験ごとに新しいチャットを作成する</span> <span class="guide-kind">AI依頼</span> <span class="guide-step-state" data-guide-step-state="2-1"></span></h4>
+<p>ChatGPTで新しいチャットを作成します。別の試験の会話と混ざらないよう、試験ごとに分けます。</p>
 <ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p2-chat"><span>試験ごとに新しいチャットを作成した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-2-2" data-kind="source" aria-labelledby="guide-step-2-2-title">
+<h4 id="guide-step-2-2-title"><span class="guide-step-label">STEP 2-2</span> <span class="guide-step-title">必要な資料3点を添付する</span> <span class="guide-kind">資料・参照</span> <span class="guide-step-state" data-guide-step-state="2-2"></span></h4>
+<p><a href="#guide-step-1-1">PHASE1 STEP 1-1</a> で用意した問題用紙PDF、公式正解・解説PDF、小問別分析Excelの3点を、STEP 2-1のチャットに添付します。</p>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p2-attach"><span>利用許諾と情報管理ルールを確認したうえで、資料3点を添付した</span></label></li>
-<li><label><input type="checkbox" data-guide-item="p2-prompt"><span>「ChatGPT用：問題分析・重点設問の決定・教材設計」のプロンプトを貼り付けた</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-2-3" data-kind="ai" aria-labelledby="guide-step-2-3-title">
+<h4 id="guide-step-2-3-title"><span class="guide-step-label">STEP 2-3</span> <span class="guide-step-title">PROMPT ❶をコピーして貼り付ける</span> <span class="guide-kind">AI依頼</span> <span class="guide-step-state" data-guide-step-state="2-3"></span></h4>
+<p>「PROMPT ❶ をコピーする」を押し、資料3点を添付したチャットの入力欄に貼り付けて送信します。</p>
+<article class="guide-prompt" id="guide-prompt-card-analysis" aria-labelledby="guide-prompt-title-analysis">
+<h5 id="guide-prompt-title-analysis"><span class="guide-prompt-label">PROMPT ❶</span> ChatGPT用：問題分析・重点設問の決定・教材設計</h5>
+<dl class="guide-prompt-meta">
+<dt>いつ使う</dt><dd>PHASE2 STEP 2-3。新しいチャットを作り、資料3点を添付した後。</dd>
+<dt>貼り付け先</dt><dd>ChatGPTの、資料3点を添付した新しいチャットの入力欄</dd>
+<dt>一緒に渡す資料</dt><dd>問題用紙PDF、公式正解・解説PDF、小問別分析Excel（PHASE1で用意した3点）</dd>
+<dt>AIから受け取るもの</dt><dd>小問の一覧と資料の照合結果、正答率・配点・設問の重要度の整理、つまずきの原因の仮説、重点設問と選んだ理由、教材設計メモ</dd>
+<dt>完了後にすること</dt><dd><a href="#guide-step-2-4">STEP 2-4</a> で分析結果と重点設問を確認し、<a href="#guide-step-2-5">STEP 2-5</a> で教材設計メモを保存します。</dd>
+</dl>
+<div class="guide-copy"><button type="button" data-guide-copy="analysis" data-tone="primary">PROMPT ❶ をコピーする</button> <span id="guide-copied-analysis" role="status"></span></div>
+<p class="guide-blanks" id="guide-blanks-analysis"></p>
+<details class="guide-prompt-full"><summary>PROMPT ❶ の全文を表示する（展開しなくてもコピーできます）</summary><textarea id="guide-prompt-analysis" readonly rows="16" aria-label="PROMPT ❶ ChatGPT用：問題分析・重点設問の決定・教材設計"></textarea></details>
+</article>
+<ul class="guide-checks">
+<li><label><input type="checkbox" data-guide-item="p2-prompt"><span>PROMPT ❶（ChatGPT用：問題分析・重点設問の決定・教材設計）を貼り付けた</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-2-4" data-kind="check" aria-labelledby="guide-step-2-4-title">
+<h4 id="guide-step-2-4-title"><span class="guide-step-label">STEP 2-4</span> <span class="guide-step-title">分析結果・重点設問を確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="2-4"></span></h4>
+<p>ChatGPTの回答で次を確認します。資料と一致しない点や「要確認」と書かれた点は、資料を見て確かめ、必要なら修正を依頼します。</p>
+<ul>
+<li>大問・小問・解答記号・配点・冊子ページの一覧が、問題用紙と一致しているか</li>
+<li>正答率（平均得点率と正答率の区別）、配点、設問の重要度の整理</li>
+<li>つまずきの原因の仮説と、重点設問を選んだ理由</li>
+</ul>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p2-analysis"><span>正答率・配点・設問の重要度・つまずきの原因の分析を確認した</span></label></li>
 <li><label><input type="checkbox" data-guide-item="p2-focus"><span>重点設問を決定した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-2-5" data-kind="save" aria-labelledby="guide-step-2-5-title">
+<h4 id="guide-step-2-5-title"><span class="guide-step-label">STEP 2-5</span> <span class="guide-step-title">教材設計メモを保存する</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="2-5"></span></h4>
+<p>AI伴走学習・解説Webアプリ・確認・類題演習・授業スライドの制作方針を決め、ChatGPTがまとめた「教材設計メモ」を手元のPCに保存します。</p>
+<p class="guide-aside">保存した教材設計メモは、<a href="#guide-step-3-2">PHASE3 STEP 3-2</a>（生徒用教材の制作）と <a href="#guide-step-5-2">PHASE5 STEP 5-2</a>（授業スライドの制作）で貼り付けます。</p>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p2-plan"><span>AI伴走・解説Webアプリ・類題演習・授業スライドの制作方針を決め、教材設計メモを保存した</span></label></li>
 </ul>
+</section>
+<p class="guide-phase-foot"><a href="#guide-progress">↑ 進捗と全体フローに戻る</a></p>
 </article>
 
-<article class="guide-phase" id="guide-phase-3">
-<h3><span class="step-label">PHASE3</span> 生徒用教材の制作（Codex／Claude Code） <span class="guide-count" data-guide-count="p3"></span></h3>
+<article class="guide-phase" id="guide-phase-3" aria-labelledby="guide-phase-3-title">
+<header class="guide-phase-head">
+<h3 id="guide-phase-3-title"><span class="step-label">PHASE3</span> 生徒用教材の制作・検証</h3>
+<p class="guide-phase-meta"><span class="guide-tool">使用するAI：Codex または Claude Code</span><span class="guide-count" data-guide-count="p3"></span><span class="guide-state" data-guide-state="p3"></span></p>
+</header>
 <p>Codex または Claude Code で開発用リポジトリ <strong>T-DX-learning-lab-dev</strong> を選び、プロンプトで制作を依頼します。AIが既存の制作ルールに従って教材を作り、<code>scripts/stage-lesson.mjs</code>・<code>update-catalog.mjs</code> で教材正本を更新し、検証・テスト・PR作成まで行います。<strong>教員がコマンドを入力する必要はありません。</strong>教員は内容と公開権利を確認し、承認を伝えます。</p>
-<h4>資料をAIに渡す方法</h4>
-<p>使っている環境で利用できる方法を選びます。利用できない添付機能を前提にせず、うまくいかない場合は代替の方法を使います。</p>
+<section class="guide-step" id="guide-step-3-1" data-kind="source" aria-labelledby="guide-step-3-1-title">
+<h4 id="guide-step-3-1-title"><span class="guide-step-label">STEP 3-1</span> <span class="guide-step-title">開発環境を準備する</span> <span class="guide-kind">資料・参照</span> <span class="guide-step-state" data-guide-step-state="3-1"></span></h4>
+<p>Codex または Claude Code で、開発用リポジトリ T-DX-learning-lab-dev を選んで新しいタスク（セッション）を始めます。制作ルールと運用手順は次のファイルにあります。</p>
+<div class="guide-actions">
+<a class="button" data-tone="select" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev" target="_blank" rel="noopener noreferrer">開発用リポジトリを開く ↗<small>T-DX-learning-lab-dev</small></a>
+<a class="button" data-tone="select" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md を開く ↗<small>AI向けの制作ルール（正本）</small></a>
+<a class="button" data-tone="select" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/%E6%95%99%E6%9D%90%E9%81%8B%E7%94%A8.md" target="_blank" rel="noopener noreferrer">教材運用.md を開く ↗<small>教員向けの詳しい運用手順</small></a>
+</div>
+<p class="guide-aside">開発用リポジトリは非公開です。開くにはGitHubへのログインと閲覧権限が必要です。</p>
+<h5>資料をAIに渡す方法</h5>
+<p>使っている環境で利用できる方法を選びます。利用できない添付機能を前提にせず、うまくいかない場合は代替の方法を使います。選んだ方法は <a href="#guide-step-3-2">STEP 3-2</a> の「資料の渡し方」でプロンプトに反映できます。</p>
 <ul>
 <li><strong>PCで作業する場合</strong>（Codex・Claude Code をPCで使い、開発用リポジトリをPCに取得している場合）：資料を開発用リポジトリの中の <code>private-data</code> フォルダに置き、AIにその場所を伝えます。このフォルダはGitHubに送られない設定です。AIに「資料がコミット対象に表示されないこと」を確認させます。</li>
 <li><strong>クラウドで作業する場合</strong>（Codex や Claude Code をブラウザー・アプリから使う場合）：チャットにファイルを添付できる場合は添付します。添付できない場合や、AIがPDF・Excelを読めない場合は、次の代替の方法を使います。</li>
@@ -354,79 +534,372 @@
 <p class="guide-warning">どの方法でも、問題原本・公式解説・分析データ・個人情報をGitHubにアップロード・コミットしません（非公開リポジトリでも同じです）。</p>
 <ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p3-start"><span>Codex または Claude Code で、開発用リポジトリ T-DX-learning-lab-dev を選んで新しいタスク（セッション）を始めた</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-3-2" data-kind="ai" aria-labelledby="guide-step-3-2-title">
+<h4 id="guide-step-3-2-title"><span class="guide-step-label">STEP 3-2</span> <span class="guide-step-title">AIに教材制作を依頼する</span> <span class="guide-kind">AI依頼</span> <span class="guide-step-state" data-guide-step-state="3-2"></span></h4>
+<ol>
+<li>STEP 3-1で選んだ方法で、資料をAIに渡します。</li>
+<li>「PROMPT ❷ をコピーする」を押し、STEP 3-1のタスクの入力欄に貼り付けます。</li>
+<li>プロンプトの最後の「（ここに貼り付け）」を、PHASE2の教材設計メモに置き換えて送信します。</li>
+</ol>
+<label class="guide-field">資料の渡し方（PROMPT ❷ に反映）<select id="guide-field-delivery"><option value="">選ばない（貼り付けた後に書き換える）</option><option value="添付した">添付した</option><option value="private-data/ に置いた">private-data/ に置いた</option><option value="下の教材設計メモのみ">下の教材設計メモのみ</option></select></label>
+<article class="guide-prompt" id="guide-prompt-card-materials" aria-labelledby="guide-prompt-title-materials">
+<h5 id="guide-prompt-title-materials"><span class="guide-prompt-label">PROMPT ❷</span> Codex／Claude Code用：生徒用学習教材の制作</h5>
+<dl class="guide-prompt-meta">
+<dt>いつ使う</dt><dd>PHASE3 STEP 3-2。開発用リポジトリを選んだ新しいタスク（セッション）を始めた後。</dd>
+<dt>貼り付け先</dt><dd>Codex または Claude Code の、開発用リポジトリ T-DX-learning-lab-dev を選んだタスクの入力欄</dd>
+<dt>一緒に渡す資料</dt><dd>問題用紙・公式正解・解説・小問別分析（STEP 3-1で選んだ方法で渡す）と、PHASE2の教材設計メモ（プロンプトの最後に貼り付ける）</dd>
+<dt>AIから受け取るもの</dt><dd>資料との照合で気づいた点と、教材単体JSONの下書きの報告（大問・小問・学習単位・解説Webアプリ・類題の件数と重点設問）。承認後は、検証の結果とPR</dd>
+<dt>完了後にすること</dt><dd><a href="#guide-step-3-3">STEP 3-3</a> で内容と公開権利を確認して承認を伝え、<a href="#guide-step-3-4">STEP 3-4</a> で検証・PR作成の報告を受けます。</dd>
+</dl>
+<div class="guide-copy"><button type="button" data-guide-copy="materials" data-tone="primary">PROMPT ❷ をコピーする</button> <span id="guide-copied-materials" role="status"></span></div>
+<p class="guide-blanks" id="guide-blanks-materials"></p>
+<details class="guide-prompt-full"><summary>PROMPT ❷ の全文を表示する（展開しなくてもコピーできます）</summary><textarea id="guide-prompt-materials" readonly rows="16" aria-label="PROMPT ❷ Codex／Claude Code用：生徒用学習教材の制作"></textarea></details>
+</article>
+<p class="guide-aside">入力欄の内容は保存されません。試験を切り替えたり再読み込みしたりすると空に戻ります。選ばない場合、プロンプトの【 】はそのまま残ります。</p>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p3-materials"><span>資料と教材設計メモをAIに渡した</span></label></li>
-<li><label><input type="checkbox" data-guide-item="p3-prompt"><span>「Codex／Claude Code用：生徒用学習教材の制作」のプロンプトで依頼した</span></label></li>
+<li><label><input type="checkbox" data-guide-item="p3-prompt"><span>PROMPT ❷（Codex／Claude Code用：生徒用学習教材の制作）で依頼した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-3-3" data-kind="check" aria-labelledby="guide-step-3-3-title">
+<h4 id="guide-step-3-3-title"><span class="guide-step-label">STEP 3-3</span> <span class="guide-step-title">制作された教材の内容を確認・承認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="3-3"></span></h4>
+<p>AIの報告と下書きで、次を確認します。直してほしい点はAIに伝えて修正させます。</p>
+<ul>
+<li><strong>AI伴走学習</strong>：最初から正解・解答番号・完成した解法を示さず、着目する箇所を考えさせ、一度に一つの段階で進める内容か</li>
+<li><strong>解説Webアプリ</strong>：条件や状態を動かすと理解が深まる設問だけを選び、操作と変化を同時に示しているか</li>
+<li><strong>確認・類題演習</strong>：独自の状況・数値で作られ、正解・解説・ヒントが正しいか</li>
+<li><strong>公開権利の確認</strong>：問題の原文・図・公式解説の転記、個人情報、正答率などの集計値が含まれていないか</li>
+<li><strong>教員による承認</strong>：確認が済んだら、AIに承認を伝えます。承認後にAIが教材正本と確認台帳を更新します。</li>
+</ul>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p3-content"><span>AI伴走学習・解説Webアプリ・確認・類題演習の内容を確認した</span></label></li>
 <li><label><input type="checkbox" data-guide-item="p3-rights"><span>原文の転載がなく公開してよいこと（公開権利）を確認し、AIに承認を伝えた</span></label></li>
-<li><label><input type="checkbox" data-guide-item="p3-verify"><span>AIが教材正本と確認台帳を更新し、検証・テストに合格したと報告した</span></label></li>
-<li><label><input type="checkbox" data-guide-item="p3-pr"><span>PRが作成され、問題原本・個人情報が含まれていないことを確認した</span></label></li>
 </ul>
+</section>
+<section class="guide-step" id="guide-step-3-4" data-kind="check" aria-labelledby="guide-step-3-4-title">
+<h4 id="guide-step-3-4-title"><span class="guide-step-label">STEP 3-4</span> <span class="guide-step-title">AIから検証・テスト・PR作成の報告を受ける</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="3-4"></span></h4>
+<p>承認後、AIから次の報告を受けます。PRのURLを控えて、STEP 3-5に進みます。</p>
+<ul>
+<li>教材正本と確認台帳の更新（<code>scripts/stage-lesson.mjs</code>・<code>update-catalog.mjs</code>）</li>
+<li><code>node verify.mjs</code> の検証・テストの結果と、教材数・伴走数の変更前後</li>
+<li>作業用ブランチから作成したPRのURLと、教員に依頼する画面確認の一覧</li>
+</ul>
+<ul class="guide-checks">
+<li><label><input type="checkbox" data-guide-item="p3-verify"><span>AIが教材正本と確認台帳を更新し、検証・テストに合格したと報告した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-3-5" data-kind="ai" aria-labelledby="guide-step-3-5-title">
+<h4 id="guide-step-3-5-title"><span class="guide-step-label">STEP 3-5</span> <span class="guide-step-title">完成教材を別のAIタスクで検証する</span> <span class="guide-kind">AI依頼</span> <span class="guide-step-state" data-guide-step-state="3-5"></span></h4>
+<p class="guide-note"><strong>PRをマージする前に実施します。</strong>制作したタスクとは別に、開発用リポジトリを選んだ新しいタスク（セッション）を始め、PROMPT ❸ で教材を点検させます。</p>
+<ol>
+<li>Pull requests でAIが作成したPRを開き、ブラウザーのアドレス欄からPRのURLを確認します。</li>
+<li>PRのURLを下の入力欄に貼り付けると、PROMPT ❸ の【PRのURL】に反映されます。</li>
+<li>「PROMPT ❸ をコピーする」を押し、新しいタスクの入力欄に貼り付けます。</li>
+<li>検証結果を確認します。修正が必要な点があれば、制作したタスク（STEP 3-2）に伝えて修正させ、もう一度検証します。</li>
+</ol>
+<div class="guide-actions">
+<a class="button" data-tone="edit" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/pulls" target="_blank" rel="noopener noreferrer">Pull requests でPRのURLを確認する ↗<small>AIが作成したPRの一覧</small></a>
+</div>
+<label class="guide-field">PRのURL（PROMPT ❸ に反映）<input id="guide-field-pr" type="url" inputmode="url" placeholder="https://github.com/toyoda-yk/T-DX-learning-lab-dev/pull/番号" autocomplete="off" spellcheck="false" maxlength="200"></label>
+<p class="guide-field-note" id="guide-field-pr-note" role="status"></p>
+<article class="guide-prompt" id="guide-prompt-card-review" aria-labelledby="guide-prompt-title-review">
+<h5 id="guide-prompt-title-review"><span class="guide-prompt-label">PROMPT ❸</span> 完成教材の検証用（Codex／Claude Code）</h5>
+<dl class="guide-prompt-meta">
+<dt>いつ使う</dt><dd>PHASE3 STEP 3-5。AIからPR作成の報告を受けた後、PRをマージする前。</dd>
+<dt>貼り付け先</dt><dd>Codex または Claude Code で開発用リポジトリを選んで新しく始めた、制作とは別のタスクの入力欄</dd>
+<dt>一緒に渡す資料</dt><dd>PRのURL（上の入力欄からプロンプトに反映できます）</dd>
+<dt>AIから受け取るもの</dt><dd>修正が必要な点の一覧、<code>node verify.mjs</code> の結果、教員が画面で確認すべき項目の一覧</dd>
+<dt>完了後にすること</dt><dd>修正点があれば制作したタスクで直し、もう一度検証します。問題がなければ <a href="#guide-step-4-1">PHASE4 STEP 4-1</a> でPRを確認・マージします。</dd>
+</dl>
+<div class="guide-copy"><button type="button" data-guide-copy="review" data-tone="primary">PROMPT ❸ をコピーする</button> <span id="guide-copied-review" role="status"></span></div>
+<p class="guide-blanks" id="guide-blanks-review"></p>
+<details class="guide-prompt-full"><summary>PROMPT ❸ の全文を表示する（展開しなくてもコピーできます）</summary><textarea id="guide-prompt-review" readonly rows="14" aria-label="PROMPT ❸ 完成教材の検証用（Codex／Claude Code）"></textarea></details>
+</article>
+<ul class="guide-checks">
+<li><label><input type="checkbox" data-guide-item="p3-pr"><span>PRを確認し、問題原本・個人情報が含まれていないことを検証結果でも確かめた（マージ前）</span></label></li>
+</ul>
+</section>
+<p class="guide-phase-foot"><a href="#guide-progress">↑ 進捗と全体フローに戻る</a></p>
 </article>
 
-<article class="guide-phase" id="guide-phase-4">
-<h3><span class="step-label">PHASE4</span> 生徒用教材の公開 <span class="guide-count" data-guide-count="p4"></span></h3>
-<p><strong>生徒用教材JSONを教員用画面から登録する必要はありません。</strong>PRをマージした後、公開ワークフローを実行します（「教材の公開・管理」のSTEP2①②は使いません）。</p>
+<article class="guide-phase" id="guide-phase-4" aria-labelledby="guide-phase-4-title">
+<header class="guide-phase-head">
+<h3 id="guide-phase-4-title"><span class="step-label">PHASE4</span> 生徒用教材の公開</h3>
+<p class="guide-phase-meta"><span class="guide-tool">作業場所：GitHub</span><span class="guide-count" data-guide-count="p4"></span><span class="guide-state" data-guide-state="p4"></span></p>
+</header>
+<p><strong>生徒用教材JSONを教員用画面から登録する必要はありません。</strong>PRをマージした後、公開ワークフローを実行します。生徒用教材の公開では、<code>incoming/</code> へのアップロード（「教材の公開・管理」のSTEP2①）と「教材データを更新する」ワークフロー（STEP2②）は不要です。</p>
+<div class="guide-table" id="guide-publish-compare"><table>
+<caption>PHASE4とPHASE6の公開手順の違い</caption>
+<thead><tr><th scope="col">操作</th><th scope="col">PHASE4 生徒用教材</th><th scope="col">PHASE6 授業スライド</th></tr></thead>
+<tbody>
+<tr><th scope="row">公開する内容の受け渡し</th><td>AIが作成したPRをマージ（STEP 4-1）</td><td>教員用画面で公開用 catalog.json を書き出す（STEP 6-2）</td></tr>
+<tr><th scope="row">incoming/catalog.json へのアップロード</th><td><strong>不要</strong></td><td>必要（STEP 6-3）</td></tr>
+<tr><th scope="row">教材データを更新する</th><td><strong>不要</strong></td><td>必要（STEP 6-4）</td></tr>
+<tr><th scope="row">情報Ⅰ 学習LABを公開する（dry-run → publish）</th><td>必要（STEP 4-2～4-4）</td><td>必要（STEP 6-5～6-7）</td></tr>
+</tbody></table></div>
+<section class="guide-step" id="guide-step-4-1" data-kind="check" aria-labelledby="guide-step-4-1-title">
+<h4 id="guide-step-4-1-title"><span class="guide-step-label">STEP 4-1</span> <span class="guide-step-title">PRを確認・マージする</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="4-1"></span></h4>
+<p>PRの説明で、追加・変更した教材、件数、テスト結果、変更ファイルを確認し、STEP 3-5の検証が済んでからマージします。</p>
+<div class="guide-actions">
+<a class="button" data-tone="edit" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/pulls" target="_blank" rel="noopener noreferrer">Pull requests でPRを確認・マージする ↗<small>AIが作成したPRの確認・マージ</small></a>
+</div>
 <ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p4-merge"><span>PRの内容（追加した教材・件数・テスト結果・変更ファイル）を確認してマージした</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-4-2" data-kind="check" aria-labelledby="guide-step-4-2-title">
+<h4 id="guide-step-4-2-title"><span class="guide-step-label">STEP 4-2</span> <span class="guide-step-title">dry-runを実行する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="4-2"></span></h4>
+<p>「情報Ⅰ 学習LABを公開する」を開き、次の順に選んで実行します。dry-run は公開せずに、検証と公開予定の差分の表示だけを行います。</p>
+<ol class="guide-ops" aria-label="dry-runの操作"><li>Run workflow</li><li>main</li><li>dry-run</li></ol>
+<div class="guide-actions">
+<a class="button" data-tone="edit" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">publish.yml を開いて dry-run を実行する ↗<small>情報Ⅰ 学習LABを公開する</small></a>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p4-dryrun"><span>「情報Ⅰ 学習LABを公開する」をブランチ main、mode を dry-run で実行した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-4-3" data-kind="check" aria-labelledby="guide-step-4-3-title">
+<h4 id="guide-step-4-3-title"><span class="guide-step-label">STEP 4-3</span> <span class="guide-step-title">Summaryで公開予定の差分を確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="4-3"></span></h4>
+<p>dry-run の実行結果を開き、<strong>Summary</strong> で次を確認します。</p>
+<ul>
+<li>教材数（新しい教材が増えていること、既存の教材が減っていないこと）</li>
+<li>変更ファイル（追加・更新・削除の予定）</li>
+<li>意図しない削除がないこと</li>
+<li>dry-run で確認したコミット（STEP 4-4 で main の先頭と照合します）</li>
+</ul>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p4-diff"><span>Summary の差分（教材数が増えていること、意図しない削除がないこと）を確認した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-4-4" data-kind="save" aria-labelledby="guide-step-4-4-title">
+<h4 id="guide-step-4-4-title"><span class="guide-step-label">STEP 4-4</span> <span class="guide-step-title">publishを実行する</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="4-4"></span></h4>
+<p>dry-run で確認したコミットと、開発用 main の先頭が一致することを確かめてから、新しく Run workflow を開いて publish を実行します。一致しない場合（dry-run の後に main が更新された場合）は、dry-run からやり直します。</p>
+<ol class="guide-ops" aria-label="publishの操作"><li>新しい Run workflow</li><li>main</li><li>publish</li></ol>
+<div class="guide-actions">
+<a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">publish.yml を開いて publish を実行する ↗<small>情報Ⅰ 学習LABを公開する</small></a>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p4-publish"><span>main の先頭が dry-run と同じことを確かめて publish を実行した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-4-5" data-kind="check" aria-labelledby="guide-step-4-5-title">
+<h4 id="guide-step-4-5-title"><span class="guide-step-label">STEP 4-5</span> <span class="guide-step-title">公開された教材を確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="4-5"></span></h4>
+<p>Pagesの配信完了後、生徒用画面で新しい試験の STEP1～3（AI伴走学習・解説Webアプリ・確認・類題演習）と、既存の教材が残っていることを確認します。</p>
+<div class="guide-actions">
+<a class="button" data-tone="edit" href="https://toyoda-yk.github.io/T-DX-learning-lab/" target="_blank" rel="noopener noreferrer">生徒用画面を開いて確認する ↗<small>公開後の確認</small></a>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p4-student"><span>生徒用画面で新しい試験の STEP1～3 を確認した</span></label></li>
 </ul>
+</section>
+<p class="guide-phase-foot"><a href="#guide-progress">↑ 進捗と全体フローに戻る</a></p>
 </article>
 
-<article class="guide-phase" id="guide-phase-5">
-<h3><span class="step-label">PHASE5</span> 授業スライドの制作（T-DX Lesson Slides） <span class="guide-count" data-guide-count="p5"></span></h3>
+<article class="guide-phase" id="guide-phase-5" aria-labelledby="guide-phase-5-title">
+<header class="guide-phase-head">
+<h3 id="guide-phase-5-title"><span class="step-label">PHASE5</span> 授業スライドの制作・登録</h3>
+<p class="guide-phase-meta"><span class="guide-tool">使用環境：T-DX Lesson Slides</span><span class="guide-count" data-guide-count="p5"></span><span class="guide-state" data-guide-state="p5"></span></p>
+</header>
 <p>授業スライドは別のローカル環境「T-DX Lesson Slides」で、その環境の制作ルールに従って作ります。完成した単体HTMLを、この教員用画面の「完成した解説スライドを登録・管理する」で登録します。</p>
+<section class="guide-step" id="guide-step-5-1" data-kind="source" aria-labelledby="guide-step-5-1-title">
+<h4 id="guide-step-5-1-title"><span class="guide-step-label">STEP 5-1</span> <span class="guide-step-title">制作環境・資料を準備する</span> <span class="guide-kind">資料・参照</span> <span class="guide-step-state" data-guide-step-state="5-1"></span></h4>
+<p>次の5つをそろえます。</p>
+<ul>
+<li>T-DX Lesson Slides の制作環境と、その制作ルール</li>
+<li>問題用紙PDF（<a href="#guide-step-1-1">PHASE1</a>）</li>
+<li>公式正解・解説PDF（<a href="#guide-step-1-1">PHASE1</a>）</li>
+<li>PHASE2で作成した教材設計メモ（<a href="#guide-step-2-5">STEP 2-5</a>）</li>
+<li>授業で扱う重点設問（教材設計メモの重点設問から選ぶ）</li>
+</ul>
 <ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p5-rules"><span>T-DX Lesson Slides の制作ルールを確認した</span></label></li>
-<li><label><input type="checkbox" data-guide-item="p5-make"><span>教材設計メモをもとに、操作型HTML授業スライドを制作した（「T-DX Lesson Slides用」のプロンプト）</span></label></li>
-<li><label><input type="checkbox" data-guide-item="p5-check"><span>段階表示・選択肢の検証・図解・リセットなどの動作を確認した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-5-2" data-kind="ai" aria-labelledby="guide-step-5-2-title">
+<h4 id="guide-step-5-2-title"><span class="guide-step-label">STEP 5-2</span> <span class="guide-step-title">授業スライドの制作を依頼する</span> <span class="guide-kind">AI依頼</span> <span class="guide-step-state" data-guide-step-state="5-2"></span></h4>
+<p><strong>PROMPT ❹ は T-DX Lesson Slides の制作環境に貼り付けます。</strong>ChatGPT（PHASE2）や、学習LABの開発用リポジトリのタスク（PHASE3）には貼り付けません。PHASE2の教材設計メモを必ず併せて渡します。</p>
+<div class="guide-fill">
+<p><strong>教員が記入する箇所</strong></p>
+<ul>
+<li><code>【試験名】</code>：「進捗の記録」で選んだ試験・教材の名前が自動で入ります。</li>
+<li><code>【大問・小問（例：第2問A・B）】</code>：下の「対象の設問」に入力すると反映されます。未入力のままコピーした場合は、貼り付けた後に書き換えます。</li>
+<li><code>（ここに貼り付け）</code>：貼り付けた後、教材設計メモの「授業スライド」の案に置き換えます。</li>
+</ul>
+</div>
+<label class="guide-field">対象の設問（PROMPT ❹ に反映）<input id="guide-field-targets" placeholder="例：第2問A・B" autocomplete="off" maxlength="200"></label>
+<article class="guide-prompt" id="guide-prompt-card-slides" aria-labelledby="guide-prompt-title-slides">
+<h5 id="guide-prompt-title-slides"><span class="guide-prompt-label">PROMPT ❹</span> T-DX Lesson Slides用：操作型HTML授業スライドの制作依頼</h5>
+<dl class="guide-prompt-meta">
+<dt>いつ使う</dt><dd>PHASE5 STEP 5-2。STEP 5-1で制作環境と資料をそろえた後。</dd>
+<dt>貼り付け先</dt><dd>T-DX Lesson Slides の制作環境で、授業スライドの制作を依頼する入力欄</dd>
+<dt>一緒に渡す資料</dt><dd>PHASE2の教材設計メモ（「授業スライド」の案をプロンプトの最後に貼り付ける）。問題用紙PDF・公式正解・解説PDFは T-DX Lesson Slides の制作ルールに従って使います。</dd>
+<dt>AIから受け取るもの</dt><dd>CSS・JavaScript・画像を内包した、操作型の単体HTMLファイル</dd>
+<dt>完了後にすること</dt><dd><a href="#guide-step-5-3">STEP 5-3</a> で内容と動作を確認し、<a href="#guide-step-5-4">STEP 5-4</a> で保存して、<a href="#guide-step-5-5">STEP 5-5</a> で学習LABに登録します。</dd>
+</dl>
+<div class="guide-copy"><button type="button" data-guide-copy="slides" data-tone="primary">PROMPT ❹ をコピーする</button> <span id="guide-copied-slides" role="status"></span></div>
+<p class="guide-blanks" id="guide-blanks-slides"></p>
+<details class="guide-prompt-full"><summary>PROMPT ❹ の全文を表示する（展開しなくてもコピーできます）</summary><textarea id="guide-prompt-slides" readonly rows="18" aria-label="PROMPT ❹ T-DX Lesson Slides用：操作型HTML授業スライドの制作依頼"></textarea></details>
+</article>
+<p class="guide-aside">入力欄の内容は保存されません。試験を切り替えたり再読み込みしたりすると空に戻ります。未入力の場合、プロンプトの【 】はそのまま残ります。制作の細かなルールは T-DX Lesson Slides 側のものに従います。</p>
+<ul class="guide-checks">
+<li><label><input type="checkbox" data-guide-item="p5-make"><span>教材設計メモをもとに、操作型HTML授業スライドを制作した（PROMPT ❹ T-DX Lesson Slides用）</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-5-3" data-kind="check" aria-labelledby="guide-step-5-3-title">
+<h4 id="guide-step-5-3-title"><span class="guide-step-label">STEP 5-3</span> <span class="guide-step-title">完成した授業スライドを確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="5-3"></span></h4>
+<ul>
+<li>説明・解答の正確性（公式正解・解説と照合する）</li>
+<li>段階表示</li>
+<li>図解</li>
+<li>選択肢の検証</li>
+<li>操作・リセット</li>
+<li>学校のiPadでの利用（タッチで操作できるか、文字が読めるか）</li>
+<li>公開権利・非公開情報（教員用メモ、問題や公式解説の転載、個人情報がHTMLに含まれていないか）</li>
+</ul>
+<p class="guide-aside">公開後の iPad での授業開始は <a href="#guide-step-6-8">PHASE6 STEP 6-8</a> で確認します。</p>
+<ul class="guide-checks">
+<li><label><input type="checkbox" data-guide-item="p5-check"><span>説明の正確性と、段階表示・選択肢の検証・図解・リセットなどの動作を確認した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-5-4" data-kind="save" aria-labelledby="guide-step-5-4-title">
+<h4 id="guide-step-5-4-title"><span class="guide-step-label">STEP 5-4</span> <span class="guide-step-title">完成HTMLを保存する</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="5-4"></span></h4>
+<p>CSS・JavaScript・画像を内包した完成HTMLを、1つのファイルとして保存します。学習LABに登録できるHTMLの条件（PROMPT ❹ にも含まれています）：</p>
+<ul>
+<li>1つのHTMLファイルで、文字コードは UTF-8、ファイルは 16 MiB 以下</li>
+<li>外部のスクリプト・スタイル・フォント・画像・動画・音声、iframe、外部へのリンク、通信、フォームの送信を使わない</li>
+<li>画像は data: 形式、図はHTML内のSVGで描く</li>
+<li>meta タグは charset、表示用の情報（viewport・description など）、教材管理用の lesson-id・target だけ</li>
+</ul>
+<p class="guide-aside">登録時にファイル名からスライドIDを、HTMLのタイトルから表示名を自動で入力します（登録画面で修正できます）。</p>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p5-save"><span>CSS・JavaScript・画像を内包した完成HTMLを1つのファイルとして保存した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-5-5" data-kind="save" aria-labelledby="guide-step-5-5-title">
+<h4 id="guide-step-5-5-title"><span class="guide-step-label">STEP 5-5</span> <span class="guide-step-title">完成HTMLを学習LABへ登録する</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="5-5"></span></h4>
+<div class="guide-actions">
+<button type="button" data-go="slides" data-guide-return="guide-step-5-5" data-tone="edit">「完成した解説スライドを登録・管理する」を開く</button>
+</div>
+<ol>
+<li>「登録先の教材」で試験を選び、「新しい解説スライドを登録する」を押します。</li>
+<li>完成したHTMLファイルを選びます。スライドIDと表示名を確認し、必要なら修正します。</li>
+<li>「スライドを検証して保存」を押します。</li>
+<li>「スライドのプレビュー」で表示と操作を確認し、「授業を開始する」で授業用の全画面表示を確認します。</li>
+</ol>
+<p class="guide-aside">この時点では、このブラウザーだけに保存されています。生徒や別の端末で使うには、PHASE6で公開します。登録画面の上の「← 教材制作・運用ガイドに戻る」で、このSTEPに戻れます。</p>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p5-register"><span>「完成した解説スライドを登録・管理する」で登録し、プレビューと「授業を開始する」で表示を確認した</span></label></li>
 </ul>
+</section>
+<p class="guide-phase-foot"><a href="#guide-progress">↑ 進捗と全体フローに戻る</a></p>
 </article>
 
-<article class="guide-phase" id="guide-phase-6">
-<h3><span class="step-label">PHASE6</span> 授業スライドの公開 <span class="guide-count" data-guide-count="p6"></span></h3>
-<p>公開したHTMLは学校外を含め誰でも取得できます。画面に表示しない教員用メモも見られるため、公開する版に教員専用の情報が含まれていないことを確認します。生徒用教材の公開（PHASE4）が残っている場合は先に完了し、教員用画面を開き直してから書き出します。「最新の公開版を取り込む」と表示された場合は、取り込んでから書き出します。</p>
+<article class="guide-phase" id="guide-phase-6" aria-labelledby="guide-phase-6-title">
+<header class="guide-phase-head">
+<h3 id="guide-phase-6-title"><span class="step-label">PHASE6</span> 授業スライドの公開</h3>
+<p class="guide-phase-meta"><span class="guide-tool">作業場所：教員用画面・GitHub</span><span class="guide-count" data-guide-count="p6"></span><span class="guide-state" data-guide-state="p6"></span></p>
+</header>
+<p>公開したHTMLは学校外を含め誰でも取得できます。画面に表示しない教員用メモも見られるため、公開する版に教員専用の情報が含まれていないことを確認します。</p>
+<p class="guide-note"><strong>PHASE4（生徒用教材の公開）とは手順が異なります。</strong>授業スライドの公開では、書き出した catalog.json の <code>incoming/</code> へのアップロードと「教材データを更新する」を行ってから公開します（<a href="#guide-publish-compare">手順の違い</a>）。</p>
+<p class="guide-warning">生徒用教材の公開（PHASE4）が残っている場合は先に完了し、教員用画面を開き直してから書き出します。「最新の公開版を取り込む」と表示された場合は、取り込んでから書き出します。この端末だけに保存したスライドは引き継がれ、公開版と異なる項目は確認のうえ公開版が優先されます。</p>
+<section class="guide-step" id="guide-step-6-1" data-kind="check" aria-labelledby="guide-step-6-1-title">
+<h4 id="guide-step-6-1-title"><span class="guide-step-label">STEP 6-1</span> <span class="guide-step-title">HTMLの内容・公開権利・公開指定を確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="6-1"></span></h4>
+<p>「完成した解説スライドを登録・管理する」で対象のスライドを開き、公開用カタログに含める3つの条件（内容を確認した・公開する権利を確認した・生徒への公開を指定する）をチェックして「スライドを検証して保存」を押します。</p>
+<div class="guide-actions">
+<button type="button" data-go="slides" data-guide-return="guide-step-6-1" data-tone="edit">「完成した解説スライドを登録・管理する」で公開条件を設定する</button>
+</div>
 <ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p6-approve"><span>HTMLの内容確認・公開権利確認・公開指定をして保存した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-6-2" data-kind="save" aria-labelledby="guide-step-6-2-title">
+<h4 id="guide-step-6-2-title"><span class="guide-step-label">STEP 6-2</span> <span class="guide-step-title">公開用catalog.jsonを書き出す</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="6-2"></span></h4>
+<p>「教材の公開・管理」画面の <strong>STEP1 公開用カタログを書き出す</strong> で公開対象を確認し、「公開用 catalog.json を書き出す」を押します。</p>
+<div class="guide-actions">
+<button type="button" data-go="publish" data-guide-return="guide-step-6-2" data-tone="save">「教材の公開・管理」を開いて catalog.json を書き出す</button>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p6-export"><span>「教材の公開・管理」の STEP1 公開用カタログを書き出す で catalog.json を書き出した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-6-3" data-kind="save" aria-labelledby="guide-step-6-3-title">
+<h4 id="guide-step-6-3-title"><span class="guide-step-label">STEP 6-3</span> <span class="guide-step-title">incoming/catalog.jsonへアップロードする</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="6-3"></span></h4>
+<p>「教材の公開・管理」画面の <strong>STEP2 GitHubに反映・公開する</strong> の①です。書き出した catalog.json を、開発用リポジトリの <code>incoming/</code> にアップロードしてコミットします。教員用バックアップ、非公開資料、個人情報はアップロードしません。</p>
+<div class="guide-actions">
+<a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/upload/main/incoming" target="_blank" rel="noopener noreferrer">incoming へのアップロード画面を開く ↗<small>STEP2①</small></a>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p6-upload"><span>STEP2 GitHubに反映・公開する の①で、incoming/catalog.json にアップロードした</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-6-4" data-kind="save" aria-labelledby="guide-step-6-4-title">
+<h4 id="guide-step-6-4-title"><span class="guide-step-label">STEP 6-4</span> <span class="guide-step-title">教材データを更新する</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="6-4"></span></h4>
+<p>STEP2②です。「教材データを更新する」を次の順に選んで実行し、実行結果の <strong>Summary</strong> で追加・変更を確認します。書き出し元と現在の教材正本が一致しない場合は停止します。その場合は、未公開の更新があれば先に公開し、教員用画面で「最新の公開版を取り込む」を行ってから STEP 6-2 で書き出し直します。</p>
+<ol class="guide-ops" aria-label="教材データを更新する操作"><li>Run workflow</li><li>main</li></ol>
+<div class="guide-actions">
+<a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/update-catalog.yml" target="_blank" rel="noopener noreferrer">update-catalog.yml を開いて「教材データを更新する」を実行する ↗<small>STEP2②</small></a>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p6-update"><span>②「教材データを更新する」をブランチ main で実行し、Summary を確認した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-6-5" data-kind="check" aria-labelledby="guide-step-6-5-title">
+<h4 id="guide-step-6-5-title"><span class="guide-step-label">STEP 6-5</span> <span class="guide-step-title">dry-runを実行する</span> <span class="guide-kind">確認・編集</span></h4>
+<p>STEP2③です。「情報Ⅰ 学習LABを公開する」を次の順に選んで実行します。</p>
+<ol class="guide-ops" aria-label="dry-runの操作"><li>Run workflow</li><li>main</li><li>dry-run</li></ol>
+<div class="guide-actions">
+<a class="button" data-tone="edit" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">publish.yml を開いて dry-run を実行する ↗<small>情報Ⅰ 学習LABを公開する</small></a>
+</div>
+<p class="guide-aside">STEP 6-5・6-6 の確認は、STEP 6-7 のチェック項目にまとめて記録します。</p>
+</section>
+<section class="guide-step" id="guide-step-6-6" data-kind="check" aria-labelledby="guide-step-6-6-title">
+<h4 id="guide-step-6-6-title"><span class="guide-step-label">STEP 6-6</span> <span class="guide-step-title">Summaryで公開予定の差分を確認する</span> <span class="guide-kind">確認・編集</span></h4>
+<p>dry-run の実行結果の <strong>Summary</strong> で、授業スライドが追加・更新されていること、教材数が減っていないこと、意図しない削除がないことを確認します。dry-run で確認したコミットを控えます。</p>
+</section>
+<section class="guide-step" id="guide-step-6-7" data-kind="save" aria-labelledby="guide-step-6-7-title">
+<h4 id="guide-step-6-7-title"><span class="guide-step-label">STEP 6-7</span> <span class="guide-step-title">publishを実行する</span> <span class="guide-kind">保存・公開</span> <span class="guide-step-state" data-guide-step-state="6-7"></span></h4>
+<p>dry-run で確認したコミットと、開発用 main の先頭が一致することを確かめてから、新しく Run workflow を開いて publish を実行します。一致しない場合は dry-run からやり直します。</p>
+<ol class="guide-ops" aria-label="publishの操作"><li>新しい Run workflow</li><li>main</li><li>publish</li></ol>
+<div class="guide-actions">
+<a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">publish.yml を開いて publish を実行する ↗<small>情報Ⅰ 学習LABを公開する</small></a>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p6-publish"><span>③「情報Ⅰ 学習LABを公開する」で dry-run の差分を確認し、publish を実行した</span></label></li>
+</ul>
+</section>
+<section class="guide-step" id="guide-step-6-8" data-kind="check" aria-labelledby="guide-step-6-8-title">
+<h4 id="guide-step-6-8-title"><span class="guide-step-label">STEP 6-8</span> <span class="guide-step-title">公開後の表示を確認する</span> <span class="guide-kind">確認・編集</span> <span class="guide-step-state" data-guide-step-state="6-8"></span></h4>
+<p>Pagesの配信完了後、教員用画面（学校のiPad）の「授業スライドを開く」から授業を開始できること、生徒用画面に「授業スライドで復習する」が表示されることを確認します。</p>
+<div class="guide-actions">
+<a class="button" data-tone="edit" href="https://toyoda-yk.github.io/T-DX-learning-lab/teacher/" target="_blank" rel="noopener noreferrer">教員用画面を開いて授業開始を確認する ↗<small>iPadでの授業開始など</small></a>
+<a class="button" data-tone="edit" href="https://toyoda-yk.github.io/T-DX-learning-lab/" target="_blank" rel="noopener noreferrer">生徒用画面を開いて復習を確認する ↗<small>授業スライドで復習する</small></a>
+<button type="button" data-go="lesson" data-guide-return="guide-step-6-8" data-tone="edit">この画面で「授業スライドを開く」を確認する</button>
+</div>
+<ul class="guide-checks">
 <li><label><input type="checkbox" data-guide-item="p6-ipad"><span>教員用iPadで「授業スライドを開く」から授業を開始できた</span></label></li>
 <li><label><input type="checkbox" data-guide-item="p6-review"><span>生徒用画面で「授業スライドで復習する」を確認した</span></label></li>
 </ul>
+</section>
+<p class="guide-phase-foot"><a href="#guide-progress">↑ 進捗と全体フローに戻る</a></p>
 </article>
 
-<section id="guide-prompts" aria-labelledby="guide-prompts-title">
-<h3 id="guide-prompts-title">プロンプトライブラリ</h3>
-<p>上で記録している試験名が【試験名】に入ります。記録がない場合は【試験名】を書き換えて使います。AI伴走学習の共通指導方針は学習LABに組み込まれているため、プロンプトでは AGENTS.md を参照させます。</p>
-<div class="guide-prompts">
-<article><h4>ChatGPT用：問題分析・重点設問の決定・教材設計</h4><p>PHASE2。試験ごとに新しいチャットを作り、資料3点を添付してから貼り付けます。</p><textarea id="guide-prompt-analysis" readonly rows="14" aria-label="ChatGPT用：問題分析・重点設問の決定・教材設計"></textarea><button type="button" data-guide-copy="analysis" data-tone="primary">コピー</button> <span id="guide-copied-analysis" role="status"></span></article>
-<article><h4>Codex／Claude Code用：生徒用学習教材の制作</h4><p>PHASE3。開発用リポジトリを選んだ新しいタスク（セッション）で貼り付け、最後に教材設計メモを貼り付けます。</p><textarea id="guide-prompt-materials" readonly rows="14" aria-label="Codex／Claude Code用：生徒用学習教材の制作"></textarea><button type="button" data-guide-copy="materials" data-tone="primary">コピー</button> <span id="guide-copied-materials" role="status"></span></article>
-<article><h4>T-DX Lesson Slides用：操作型HTML授業スライドの制作依頼</h4><p>PHASE5。T-DX Lesson Slides の環境で使います。制作の細かなルールは T-DX Lesson Slides 側のものに従います。</p><textarea id="guide-prompt-slides" readonly rows="14" aria-label="T-DX Lesson Slides用：操作型HTML授業スライドの制作依頼"></textarea><button type="button" data-guide-copy="slides" data-tone="primary">コピー</button> <span id="guide-copied-slides" role="status"></span></article>
-<article><h4>完成教材の検証用（Codex／Claude Code）</h4><p>PHASE3の終わりやPRの確認前に、別のタスク（セッション）で教材を点検させます。</p><textarea id="guide-prompt-review" readonly rows="14" aria-label="完成教材の検証用（Codex／Claude Code）"></textarea><button type="button" data-guide-copy="review" data-tone="primary">コピー</button> <span id="guide-copied-review" role="status"></span></article>
-</div>
-</section>
-
-<section id="guide-links" aria-labelledby="guide-links-title">
-<h3 id="guide-links-title">直接リンク</h3>
-<p>開発用リポジトリは非公開です。開くにはGitHubへのログインと閲覧権限が必要です。</p>
+<details class="guide-appendix" id="guide-links">
+<summary>直接リンク一覧（補助）</summary>
+<p>各STEPに置いたリンクをまとめたものです。通常は上の各STEPから開きます。開発用リポジトリは非公開で、開くにはGitHubへのログインと閲覧権限が必要です。</p>
 <ul class="guide-links">
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev" target="_blank" rel="noopener noreferrer">開発用リポジトリ ↗<small>T-DX-learning-lab-dev</small></a></li>
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md ↗<small>AI向けの制作ルール（正本）</small></a></li>
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/%E6%95%99%E6%9D%90%E9%81%8B%E7%94%A8.md" target="_blank" rel="noopener noreferrer">教材運用.md ↗<small>教員向けの詳しい運用手順</small></a></li>
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/pulls" target="_blank" rel="noopener noreferrer">Pull requests ↗<small>AIが作成したPRの確認・マージ</small></a></li>
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/upload/main/incoming" target="_blank" rel="noopener noreferrer">incoming へのアップロード ↗<small>PHASE6 STEP2①</small></a></li>
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/update-catalog.yml" target="_blank" rel="noopener noreferrer">教材データを更新する ↗<small>PHASE6 STEP2②</small></a></li>
-<li><a class="button" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">学習LABを公開する ↗<small>PHASE4・PHASE6 dry-run と publish</small></a></li>
-<li><a class="button" href="https://toyoda-yk.github.io/T-DX-learning-lab/" target="_blank" rel="noopener noreferrer">生徒用画面 ↗<small>公開後の確認</small></a></li>
-<li><a class="button" href="https://toyoda-yk.github.io/T-DX-learning-lab/teacher/" target="_blank" rel="noopener noreferrer">教員用画面 ↗<small>iPadでの授業開始など</small></a></li>
+<li><a class="button" data-tone="select" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev" target="_blank" rel="noopener noreferrer">開発用リポジトリ ↗<small>STEP 3-1</small></a></li>
+<li><a class="button" data-tone="select" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md ↗<small>STEP 3-1 AI向けの制作ルール（正本）</small></a></li>
+<li><a class="button" data-tone="select" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/blob/main/%E6%95%99%E6%9D%90%E9%81%8B%E7%94%A8.md" target="_blank" rel="noopener noreferrer">教材運用.md ↗<small>STEP 3-1 教員向けの詳しい運用手順</small></a></li>
+<li><a class="button" data-tone="edit" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/pulls" target="_blank" rel="noopener noreferrer">Pull requests ↗<small>STEP 3-5・4-1</small></a></li>
+<li><a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/upload/main/incoming" target="_blank" rel="noopener noreferrer">incoming へのアップロード ↗<small>STEP 6-3</small></a></li>
+<li><a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/update-catalog.yml" target="_blank" rel="noopener noreferrer">教材データを更新する ↗<small>STEP 6-4</small></a></li>
+<li><a class="button" data-tone="save" href="https://github.com/toyoda-yk/T-DX-learning-lab-dev/actions/workflows/publish.yml" target="_blank" rel="noopener noreferrer">学習LABを公開する ↗<small>STEP 4-2～4-4・6-5～6-7</small></a></li>
+<li><a class="button" data-tone="edit" href="https://toyoda-yk.github.io/T-DX-learning-lab/" target="_blank" rel="noopener noreferrer">生徒用画面 ↗<small>STEP 4-5・6-8</small></a></li>
+<li><a class="button" data-tone="edit" href="https://toyoda-yk.github.io/T-DX-learning-lab/teacher/" target="_blank" rel="noopener noreferrer">教員用画面 ↗<small>STEP 6-8</small></a></li>
 </ul>
-</section>
+</details>
 </section>
 <dialog class="slide-presentation" id="slide-presentation" aria-labelledby="slide-presentation-title">
   <div class="slide-presentation-bar"><strong id="slide-presentation-title"></strong><div class="row">
@@ -436,6 +909,6 @@
   </div></div>
   <div id="slide-presentation-content"></div>
 </dialog>
-<small class="build-info" data-version="20261216130134278">Ver. 20261216130134278 ｜ 最終ビルド 2026/12/16 22:01:34 JST</small>
+<small class="build-info" data-version="20261216145541516">Ver. 20261216145541516 ｜ 最終ビルド 2026/12/16 23:55:41 JST</small>
 </main>
-<script type="module" src="./start.js?v=20261216130134278"></script></html>
+<script type="module" src="./start.js?v=20261216145541516"></script></html>
