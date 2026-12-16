@@ -142,6 +142,47 @@ const models={
       return {value,before:table(['地区','横軸','縦軸'],pts.map(([x,y],i)=>[i+1,x,y])),plot:pts,after:pair(['点の単位','1点＝1地区'],['共変動の向き',value]),detail:'点の分布全体を見ます。例外が含まれても全体の向きはあり得ます。個人の傾向や原因はこの図だけでは判断できません。'};
     }
   },
+  change:{
+    // [モード(1～2), 開店前の100円玉, 開店前の500円玉, 客の支払い(1～3)の並び]。1個200円の独自規則。
+    valid:a=>integers(a,0,30)&&a.length>=7&&a.length<=33&&a[0]>=1&&a[0]<=2&&a[2]<=10&&a.slice(3).every(p=>p>=1&&p<=3),
+    run([,h0,f0,...pays]){
+      let h=h0,f=f0,short=0;const rows=[];
+      for(const p of pays){
+        let ok=true;
+        if(p===2){if(h>=3){h-=3;f++;}else ok=false;}
+        else if(p===3){if(f>=1&&h>=3){h-=3;f--;}else if(f===0&&h>=8)h-=8;else ok=false;}
+        else h+=2;
+        if(!ok)short++;rows.push([rows.length+1,'ABC'[p-1],ok?'販売':'不足',h,f]);
+      }
+      return {value:short,before:pair(['開店前の100円玉',h0],['開店前の500円玉',f0],['客の並び',pays.map(p=>'ABC'[p-1]).join('')]),after:table(['客','支払い','判定','100円玉','500円玉'],rows),detail:'返せるかを判定してから枚数を更新します。不足の客では枚数を変えません。'};
+    }
+  },
+  evaluation:{
+    // 3案の [試行回数N, 不足回数の合計A, 終了時の100円玉の合計B, 終了時の500円玉の合計C]。
+    valid:a=>length(a,12,0,100000)&&[0,4,8].every(k=>a[k]>=1),
+    run(a){
+      const plans=[0,1,2].map(k=>a.slice(k*4,k*4+4));
+      const scores=plans.map(([n,x,b,c])=>n/(x*50+b+c*5));
+      const value='案'+'PQR'[scores.indexOf(Math.max(...scores))];
+      return {value,before:table(['案','N','A','B','C'],plans.map((p,k)=>['案'+'PQR'[k],...p])),after:table(['案','E＝N÷(A×50＋B＋C×5)'],scores.map((s,k)=>['案'+'PQR'[k],s.toFixed(4)])),detail:'不足を重く見て、硬貨は金額の比で重み付けし、1回あたりにそろえてから逆数で大小の向きをそろえます。'};
+    }
+  },
+  streaming:{
+    // [再生時間(秒), 1秒あたりのデータ量(0.1MB単位), 通信速度(Mbps), 再生前に受信する時間(秒)]。
+    valid:a=>length(a,4,0,1000)&&a[0]>=10&&a[0]<=600&&a[1]>=1&&a[2]>=1&&a[3]<=600,
+    run([seconds,rate10,mbps,wait]){
+      const speed=mbps/8,total=rate10/10*seconds,download=total/speed,value=Math.max(0,download-seconds);
+      return {value,before:pair(['再生時間',seconds+' 秒'],['1秒あたりのデータ量',rate10/10+' MB'],['通信速度',mbps+' Mbps'],['再生前に受信する時間',wait+' 秒']),after:pair(['受信速度',speed+' MB/秒'],['動画全体',total+' MB'],['全体の受信時間',download+' 秒'],['再生前に必要な最小の時間',value+' 秒']),detail:'通信速度をMB/秒に直し、全体の受信時間から再生時間を引きます。再生中も受信は続きます。'};
+    }
+  },
+  ranking:{
+    // [モード(1～3), 5つの班の得点]。値の大きい順、最高1位、同じ値は同順位。
+    valid:a=>length(a,6,0,100)&&a[0]>=1&&a[0]<=3,
+    run([,...scores]){
+      const above=scores.map(v=>scores.filter(u=>u>v).length);
+      return {value:above[0]+1,before:table(['班','得点'],scores.map((v,i)=>['ABCDE'[i],v])),after:table(['班','自分より高い班の数','順位'],scores.map((v,i)=>['ABCDE'[i],above[i],above[i]+1])),detail:'順位は「自分より値が大きいものの個数＋1」です。同じ値どうしは互いに数えないので同順位になります。'};
+    }
+  },
   cause:{
     valid:a=>length(a,4,0,100),
     run([controlBefore,controlAfter,trialBefore,trialAfter]){

@@ -1,7 +1,7 @@
-import {mountSchedule} from './schedule.js?v=20261213094744645';
-import {lessonView} from './student.js?v=20261213094744645';
-import {esc,examCategory,examCategories} from './core.js?v=20261213094744645';
-import {bindTeacherLogin} from './teacher-access.js?v=20261213094744645';
+import {mountSchedule} from './schedule.js?v=20261216121836410';
+import {lessonView} from './student.js?v=20261216121836410';
+import {esc,examCategory,examCategories} from './core.js?v=20261216121836410';
+import {bindTeacherLogin} from './teacher-access.js?v=20261216121836410';
 const app = document.querySelector('#app');
 const teacherEntry=document.querySelector('#teacher-entry');
 const params=new URLSearchParams(location.search);

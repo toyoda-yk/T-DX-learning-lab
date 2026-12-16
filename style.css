@@ -184,6 +184,21 @@ button,.button,summary{cursor:pointer;font:inherit;font-weight:800}button,.butto
 
 .sim-strip {height:22px;margin:12px 0;border:2px solid var(--ink);background-image:linear-gradient(to right,#68ddec 0 50%,#ffc4e2 50% 100%);background-repeat:repeat-x}
 .sim-files .sim-changed {border-style:double;border-width:4px;background:#fff090;padding:6px}
+.sim-bench button[aria-pressed=false] {background:white}
+.sim-bench button[aria-pressed=true] {background:var(--yellow)}
+.sim-board caption {font-weight:800;text-align:left}
+.rank-bar {display:block;height:8px;margin-top:3px;max-width:100%;background:var(--cyan);border:1px solid var(--ink)}
+.rank-matrix td {min-width:2.6em}
+.rank-matrix .rank-on {background:#e8fbff}
+.rank-matrix .rank-off {background:#f2f2f2;color:#6b6b6b}
+.exam-chart {background:white;border:2px solid var(--ink)}
+.exam-chart svg {width:100%;max-width:34rem;display:block;margin:auto}
+.exam-chart text {font:12px sans-serif;fill:currentColor}
+.exam-chart .exam-current {fill:none;stroke:var(--pink);stroke-width:2.5}
+.exam-chart .exam-previous {fill:none;stroke:#6b6b6b;stroke-width:2;stroke-dasharray:5 4}
+.exam-chart circle {fill:var(--pink);stroke:var(--ink)}
+.exam-chart .exam-download {fill:none;stroke:#0a6fa0;stroke-width:2.5}
+.exam-chart .exam-guide {stroke:#6b6b6b;stroke-dasharray:4 4}
 
 .build-info{display:block;padding:6px 16px;text-align:center;font-size:12px;line-height:1.6;color:#625f5a}.bar .build-info{color:#dadada}
 

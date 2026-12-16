@@ -1,4 +1,4 @@
-import {esc} from './core.js?v=20261213094744645';
+import {esc} from './core.js?v=20261216121836410';
 
 export const scheduleTypes={
   exam:['試験','yellow',''],
