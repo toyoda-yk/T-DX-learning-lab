@@ -1,9 +1,9 @@
-import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261216145541516';
-import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261216145541516';
-import {experiment} from './experiment.js?v=20261216145541516';
-import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261216145541516';
+import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261227034951756';
+import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261227034951756';
+import {experiment} from './experiment.js?v=20261227034951756';
+import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261227034951756';
 
-import {studyPanel,labStart,labFinish,hintSteps} from './learning-ui.js?v=20261216145541516';
+import {studyPanel,labStart,labFinish,hintSteps,numberedProgram} from './learning-ui.js?v=20261227034951756';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
@@ -90,7 +90,7 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
       const chooser=body.querySelector('[data-exercise]'),nav=body.querySelector('nav');
       const display=()=>{
         const e=items[Number(chooser.value)];
-        practice(body.querySelector('[data-task]'),e);
+        practice(body.querySelector('[data-task]'),e,lesson.id==='2026-12-yoyogi-pack');
         nav.replaceChildren();
         function link(view,label,extra){
           const params=new URLSearchParams({lesson:lesson.id,view,group:g.label,...extra});
@@ -252,10 +252,11 @@ function practicePlot(table){
   <text x="72" y="167" text-anchor="middle">${Math.min(...rows.map(r=>Number(r[1])))}</text><text x="282" y="167" text-anchor="middle">${Math.max(...rows.map(r=>Number(r[1])))}</text>
   <text x="45" y="138" text-anchor="end">${Math.min(...rows.map(r=>Number(r[2])))}</text><text x="45" y="37" text-anchor="end">${Math.max(...rows.map(r=>Number(r[2])))}</text></svg></figure>`;
 }
-export function practice(body,p){
+export function practice(body,p,numberLines=false){
   if(!p){body.textContent='類題を準備中です。';return;}
   const table=p.table?'<div class="lab-table"><table>'+p.table.map((row,i)=>'<tr>'+row.map(cell=>i?'<td>'+esc(cell)+'</td>':'<th scope="col">'+esc(cell)+'</th>').join('')+'</tr>').join('')+'</table></div>':'';
-  const code=p.code?'<ol class="practice-code" aria-label="プログラム">'+p.code.split('\n').map(line=>'<li><code>'+esc(line)+'</code></li>').join('')+'</ol>':'';
+  const code=!p.code?'':numberLines?numberedProgram(p.code):
+    '<ol class="practice-code" aria-label="プログラム">'+p.code.split('\n').map(line=>'<li><code>'+esc(line)+'</code></li>').join('')+'</ol>';
   let misses=0,previousAttempt=null;
   body.innerHTML='<form class="practice-task">'+studyPanel('自分の力で解いてみよう','check','<p class="practice-question">'+esc(p.prompt)+'</p>'+table+(p.plot?practicePlot(p.table):'')+code+exerciseInputs({...p,prompt:'解答を選ぶ'})+'<button>解答を確認する</button>')+'</form><p class="feedback" role="status"></p><div class="practice-review"></div><div class="reflection" hidden>'+studyPanel('つまずきを振り返る','check','<label>どこで迷ったか。次の問題では何を確かめるか。<textarea rows="2"></textarea></label>')+'</div>';
   const form=body.querySelector('form'), feedback=body.querySelector('.feedback'), reflection=body.querySelector('.reflection');

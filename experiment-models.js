@@ -16,6 +16,117 @@ const neighborList=(mask,x,y)=>Array.from({length:9},(_,i)=>[i%3-1,Math.floor(i/
     return {dx,dy,nx,ny,inside,hole:inside&&Boolean(mask&(1<<(ny*3+nx)))};
   });
 const models={
+  flags:{
+    valid:a=>length(a,1,0,255),
+    run([n]){
+      const bits=n.toString(2).padStart(8,'0');
+      return {value:n,before:pair(['点灯状態',bits]),after:table(['上位4灯','下位4灯','16進'],[[bits.slice(0,4),bits.slice(4),n.toString(16).padStart(2,'0').toUpperCase()]]),detail:'左の4灯と右の4灯が、それぞれ16進の1桁に対応します。'};
+    }
+  },
+  drawdown:{
+    valid:a=>[5,6].includes(a.length)&&integers(a,0,100),
+    run(a){
+      let peak=a[0],value=0;
+      const rows=a.map((n,i)=>{
+        peak=Math.max(peak,n);
+        value=Math.max(value,peak-n);
+        return [i+1,n,peak,peak-n,value];
+      });
+      return {value,before:pair(['水量（L）',a.join(' → ')]),after:table(['日','量','最高','下落','最大幅'],rows),detail:'各日までの最高水量と当日の差を求め、最も大きい差を残します。'};
+    }
+  },
+  chance:{
+    valid:a=>length(a,2,0,100)&&a[0]>=1&&a[0]<=6,
+    run([n,percent]){
+      // 整数の重みを使う。全経路の重みは最大でも 100^6 なので正確に保持できる。
+      const mass=Array(n+1).fill(0);
+      mass[0]=1;
+      for(let t=1;t<=n;t++)for(let k=t;k>=0;k--)
+        mass[k]=mass[k]*(100-percent)+(mass[k-1]||0)*percent;
+      const pct=x=>x/100**(n-1);
+      const rows=mass.map((x,k)=>[k,n-k,4*k-n,pct(x)]);
+      return {value:pct(mass.reduce((s,x,k)=>s+(4*k>n?x:0),0)),before:pair(['回数',n],['当たり（%）',percent]),after:table(['当','外','点','確率（%）'],rows),detail:'当たりが1回増えると外れが1回減り、合計は4点上がります。正の点数になる行の確率を合計します。0%は起こらない場合です。どんなに小さくても、0%より大きければ起こる可能性があります。'};
+    }
+  },
+  arrayWalk:{
+    valid:a=>integers(a,0,9)&&a.length>=2&&a.length<=6,
+    run(a){
+      const out=[],rows=[];
+      a.forEach((x,i)=>{
+        rows.push(['読む',i+1,x,'—',out.join(',')||'空']);
+        out.push(2*x);
+        rows.push(['追加',i+1,x,2*x,out.join(',')]);
+      });
+      return {value:out.at(-1),before:pair(['入力',a.join(',')]),after:table(['処理','位置','値','倍','保存列'],rows),detail:'添字は1から。元の値が同じでも位置ごとに1回追加します。',program:'各 i を 1 から 要素数 まで：\n  x ← 入力[i]\n  末尾に追加(出力, 2 × x)'};
+    }
+  },
+  loopWalk:{
+    valid:a=>length(a,2,0,4)&&a[0]>0&&a[1]<=2,
+    run([step,pos]){
+      let n=1,v='—',value;
+      const rows=[],record=(line,out='—')=>rows.push([line,n,v,out]);
+      const show=()=>{value=n;record('表示',n+' と '+v);};
+      while(n<=7){
+        record('判定 ○');
+        v=5*n+2;record('計算');
+        if(pos===0)show();
+        n+=step;record('更新');
+        if(pos===1)show();
+      }
+      record('判定 ×');
+      if(pos===2)show();
+      const program=['n ← 1','n ≤ 7 の間：','  料金 ← 5 × n + 2','  n ← n + '+step];
+      program.splice(pos?4:3,0,(pos===2?'':'  ')+'表示(n,料金)');
+      return {value,program:program.join('\n'),before:pair(['刻み',step]),after:table(['行','n','料金','表示'],rows),detail:'料金が変わるのは計算行だけです。更新後に表示すると、次の番号と前の料金が並びます。計算回数は '+rows.filter(r=>r[0]==='計算').length+' 回です。'};
+    }
+  },
+  filterWalk:{
+    valid:a=>length(a,2,0,5)&&a[1]<=1,
+    run([d,inclusive]){
+      const a=[2,4,5,6,8,9],out=[];
+      const rows=a.map(x=>{
+        const gap=Math.abs(x-6),ok=inclusive?gap<=d:gap<d;
+        if(ok)out.push(x);
+        return [x,gap,ok?'追加':'通過',out.join(',')||'空'];
+      });
+      return {value:out.length,before:pair(['明るさ',a.join(',')]),program:'各 x について：\n  もし |x − 6| '+(inclusive?'≤':'<')+' '+d+' なら\n    末尾に追加(列, x)',after:table(['値','差の絶対値','判定','保存列'],rows),detail:out.length?'添字1の値は '+out[0]+'、添字'+out.length+'の値は '+out.at(-1)+'。保存した順に位置が決まります。':'空の列には先頭も末尾もありません。'};
+    }
+  },
+  gridWalk:{
+    valid:a=>length(a,1,1,8),
+    run([step]){
+      let value=0;
+      const rows=[];
+      for(let x=1;x<=19;x+=step){
+        const hit=x===7||x===16;
+        if(hit)value++;
+        rows.push([x,hit?'発見':'なし',value]);
+      }
+      return {value,before:pair(['目印','7, 16']),after:table(['調べた位置','目印','累計'],rows),program:'位置 ← 1\n位置 ≤ 19 の間：\n  目印を確認(位置)\n  位置 ← 位置 + '+step,detail:'出発点から目印までの距離が刻み幅の整数倍のときだけ、その位置を調べます。'};
+    }
+  },
+  linearChange:{
+    // 4項目は [傾きの10倍, 切片, 横の移動量, 開始位置]。従来の3項目は整数の傾きで開始位置2。
+    valid:a=>a.length===3?length(a,3,-3,20)&&a[0]<=3&&a[1]>=0&&a[2]>=1&&a[2]<=8:
+      length(a,4,-30,100)&&a[0]<=30&&a[1]>=0&&a[2]>=1&&a[2]<=20&&a[3]>=0&&a[3]<=20,
+    run(a){
+      const [slope10,b,d,start]=linearControls(a);
+      const pts=[start,start+d].map(x=>[x,(slope10*x+10*b)/10]);
+      return {value:slope10*d/10,pts,before:pair(['予測式','y = '+slope10/10+' × x + '+b]),after:table(['x','予測値'],pts),detail:'予測値の差は傾き × 横の移動量です。切片を動かすと両方の高さが同じだけ変わります。'};
+    }
+  },
+  sharePlot:{
+    valid:a=>length(a,2,0,1),
+    run([ratio,vary]){
+      const rows=[1,2,3,4].map(k=>{
+        const total=vary?20*k:80,a=k*(k+1)*2,b=k*(11-k);
+        return [k,total,a,b,100*a/total,100*b/total];
+      });
+      const pts=rows.map(r=>r.slice(ratio?4:2,ratio?6:4));
+      return {value:pts.at(-1)[1],pts,before:pair(['単位',ratio?'%':'人']),after:table(['期','全体','A人','B人','A%','B%'],rows),detail:'分母が一定なら両軸を同じ倍率で変換します。全体が変わると、人数が増えても占める割合が下がる場合があります。'};
+    }
+  },
+
   transaction:{
     valid:a=>length(a,1,0,2),
     run([stop]){
@@ -191,6 +302,11 @@ const models={
     }
   }
 };
+
+export function linearControls(values){
+  const [m,b,d]=values;
+  return values.length===3?[10*m,b,d,2]:[...values];
+}
 
 export function experimentInputValid(model,values){
   return typeof model==='string'&&Object.hasOwn(models,model)&&Array.isArray(values)&&models[model].valid(values);

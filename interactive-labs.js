@@ -1,9 +1,20 @@
-import {esc,safeUrl} from './core.js?v=20261216145541516';
-import {studyPanel,hintSteps} from './learning-ui.js?v=20261216145541516';
-import {mountTrace} from './trace-lab.js?v=20261216145541516';
-import {rankingBench,changeBench,evaluationBench,streamingBench} from './exam-labs.js?v=20261216145541516';
+import {runExperiment,linearControls} from './experiment-models.js?v=20261227034951756';
+import {esc,safeUrl} from './core.js?v=20261227034951756';
+import {studyPanel,hintSteps,numberedProgram} from './learning-ui.js?v=20261227034951756';
+import {mountTrace} from './trace-lab.js?v=20261227034951756';
+import {rankingBench,changeBench,evaluationBench,streamingBench} from './exam-labs.js?v=20261227034951756';
 
 const workbenches={
+  flags:[packBench,'消したい照明を予想してから、0と1を入れ替えよう。','右端から4灯ずつに分けよう。','同じ灯を2回押し、最初の記録と比較しよう。'],
+  drawdown:[packBench,'水量を1日ずつ追い、下落幅の最大値を予想しよう。STEP3の問題は実験条件で「類題」か「実践」を選べます。','今日までの最高水量はどれかな。','最後の水量を変えると、それ以前の幅も変わるかな。'],
+  chance:[packBench,'独立な抽選で当たりは3点、外れは−1点。合計が正になる確率を予想しよう。','ちょうど0点はどの行かな。','回数を固定して確率だけ変えると、得点と行の確率のどちらが動くかな。'],
+  arrayWalk:[packBench,'添字は1から。次に追加する値を予想しながら進もう。','今読んでいる位置を確認しよう。','同じ値が再び現れると列の長さはどうなるかな。'],
+  loopWalk:[packBench,'表示行の場所を変えて、番号と料金がどのように表示されるか予想しよう。','最後に料金を計算したときの番号を見よう。','条件が偽になる直前に更新した変数はどれかな。'],
+  filterWalk:[packBench,'目標の明るさは6。差の条件を変え、残る値を予想しよう。','目標からの距離が同じ値を探そう。','境界を含めると先頭や末尾はどうなるかな。'],
+  gridWalk:[packBench,'1から19まで進み、7と16の目印を探そう。二つとも見つかる刻み幅は？','出発点から目印までは何歩分かな。','刻みを小さくすると必ず両方見つかるかな。'],
+  linearChange:[packBench,'予測値がどれだけ変わるか、傾きと切片を動かす前に予想しよう。STEP3の問題は実験条件で「類題」か「実践」を選べます。','左と右の点の高さを比べよう。','切片だけを変えると二点の高さの差は変わるかな。'],
+  sharePlot:[packBench,'1点は1期の記録。横軸は活動A、縦軸は活動B。人数と割合で向きが変わるか予想しよう。','同じ番号の点を追おう。','各期の全体人数を同じにして比べよう。'],
+
   transaction:[transactionBench,'仕分け票から台帳を書き換えるまで、一工程ずつ進めてください。停止位置を変えると、どの記録が残りますか。','作業箱と保管箱を見比べよう。','最後に完了した工程と、次に失敗した工程を区別しよう。'],
   parity:[parityBench,'受信したデータ部をクリックすると1ビット反転します。検査ビットは送信時のままです。','まず1マスだけ反転し、偶数から奇数になる行と列を探そう。','同じ行の2マス、長方形の四隅の順に反転してみよう。検査がすべて偶数でも、元と同じとは限りません。'],
   hub:[hubBench,'二つのハブをケーブルで結び、好きな空き口にPCをつないでください。','ハブ間の線を外す前後で両側の口を見よう。','物理的な空き口の数と、Aから到達できる空き口の数を比べよう。'],
@@ -130,4 +141,91 @@ function scatterBench(el,model,values){
   plot.onpointerdown=e=>{if(e.target.dataset.point===undefined)return;selected=Number(e.target.dataset.point);drag=e.pointerId;plot.setPointerCapture(drag);draw();};
   plot.onpointermove=e=>{if(drag!==e.pointerId)return;const r=plot.getBoundingClientRect(),clamp=v=>Math.max(0,Math.min(10,Math.round(v)));points[selected]=[clamp(10*(e.clientX-r.left)/r.width),clamp(10*(r.bottom-e.clientY)/r.height)];draw();};
   plot.onlostpointercapture=()=>{drag=null;};draw();
+}
+
+// 抽選は整数%で最大6回。百分率は小数第10位までで正確に表せる。
+export function chancePercent(value){
+  return value.toFixed(10).replace(/\.?0+$/,'')+'%';
+}
+
+function packBench(el,model,initial){
+  const a=model==='linearChange'?linearControls(initial):[...initial];
+  const displayControl=i=>model==='linearChange'&&Number(i)===0?a[i]/10:a[i];
+  const controls={
+    flags:[],drawdown:[['最終日の水量（L）',a.length-1,0,100]],chance:[['抽選回数',0,1,6],['当たり（%）',1,0,100,5]],
+    arrayWalk:[['先頭の値',0,0,9]],loopWalk:[['刻み',0,1,4],['表示位置',1,['更新前','更新後','反復の外']]],
+    filterWalk:[['許容する差',0,0,5],['境界',1,['含めない','含む']]],gridWalk:[['刻み幅',0,1,8]],
+    linearChange:[['傾き',0,-30,30],['切片',1,0,100],['開始時の x',3,0,20],['横の移動量',2,1,20]],
+    sharePlot:[['両軸',0,['人数','割合']],['全体',1,['一定','期ごとに変化']]]
+  };
+  const stepped=['arrayWalk','loopWalk','gridWalk','filterWalk','drawdown'].includes(model);
+  let count=0;
+  el.innerHTML='<div class="row">'+controls[model].map(([label,i,min,max,step=1])=>
+    '<label>'+label+(Array.isArray(min)?'<select data-k="'+i+'">'+min.map((s,j)=>'<option value="'+j+'" '+(a[i]===j?'selected':'')+'>'+s+'</option>').join('')+'</select>':
+    ' <output>'+displayControl(i)+'</output><input type="range" data-k="'+i+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+a[i]+'" aria-valuetext="'+displayControl(i)+'">')+'</label>').join('')+'</div>'+
+    (model==='flags'?'<div class="row">'+Array.from({length:8},(_,i)=>'<button data-bit="'+i+'"></button>').join('')+'</div>':'')+
+    (stepped?'<div class="row"><button data-back>一つ戻る</button><button data-step>一つ進む</button><button data-all>最後まで</button></div>':'')+
+    '<div data-view aria-live="polite"></div>';
+  const find=s=>el.querySelector(s);
+  el.querySelectorAll('[data-k]').forEach(input=>input.oninput=()=>{
+    a[input.dataset.k]=Number(input.value);
+    if(input.type==='range'){
+      input.previousElementSibling.textContent=displayControl(input.dataset.k);
+      input.setAttribute('aria-valuetext',displayControl(input.dataset.k));
+    }
+    count=0;draw();
+  });
+  el.querySelectorAll('[data-bit]').forEach(btn=>btn.onclick=()=>{a[0]^=128>>Number(btn.dataset.bit);draw();});
+  if(stepped){
+    find('[data-back]').onclick=()=>{count--;draw();};
+    find('[data-step]').onclick=()=>{count++;draw();};
+    find('[data-all]').onclick=()=>{count=Infinity;draw();};
+  }
+  function draw(){
+    const r=runExperiment(model,a),{rows,columns}=r.after;
+    count=stepped?Math.min(count,rows.length):rows.length;
+    if(stepped){
+      find('[data-back]').disabled=!count;
+      find('[data-step]').disabled=find('[data-all]').disabled=count===rows.length;
+    }
+    if(model==='flags')el.querySelectorAll('[data-bit]').forEach((btn,i)=>{
+      const on=!!(a[0]&(128>>i));
+      btn.textContent=(i+1)+'灯目 '+Number(on);
+      btn.setAttribute('aria-pressed',String(on));
+      btn.style.background=on?'#ffde60':'white';
+    });
+    const visible=rows.slice(0,count);
+    let visual=r.before.rows.map(row=>'<p>'+row.map(esc).join('　')+'</p>').join('');
+    if(r.program)visual+=numberedProgram(r.program);
+    if(model==='gridWalk')visual+='<p>'+Array.from({length:19},(_,i)=>{
+      const x=i+1, label=(x===7||x===16?'★':'')+x;
+      return visible.some(row=>row[0]===x)?'<mark>'+label+'</mark>':label;
+    }).join('　')+'</p><small>★ 目印　黄色は調べた位置</small>';
+    if(model==='chance')visual+=rows.map(([k,,,p])=>'<div>当たり'+k+'回 <meter min="0" max="100" value="'+p+'"></meter> '+chancePercent(p)+(p===0?'（起こらない）':p<0.01?'（まれに起こる）':'')+'</div>').join('');
+    if(model==='drawdown')visual+=visible.map(([day,n])=>'<div>'+day+'日 <meter max="100" value="'+n+'"></meter> '+n+' L</div>').join('');
+    if(r.pts){
+      const linear=model==='linearChange',unit=a[0]?'%':'人';
+      const [slope10,b,dx,start]=a;
+      const end=linear?start+dx+1:0;
+      const lastY=linear?b+slope10*end/10:0;
+      const low=Math.min(0,lastY),high=linear?Math.max(20,b,lastY):0;
+      const project=([x,y])=>linear?[30+220*x/end,185-150*(y-low)/(high-low)]:[30+4*x,178-3*y];
+      const coords=r.pts.map(project);
+      const axis=project([0,0])[1];
+      visual+='<svg width="100%" viewBox="0 0 300 220" role="img" aria-label="表に対応する二軸の図"><path d="M30 16V202 M30 '+axis+'H280" stroke="black" fill="none"/>'+
+        (linear?'<polyline points="'+[[0,b],[end,lastY]].map(project).join(' ')+'" stroke="#156383" stroke-width="3" fill="none"/>':'')+
+        coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#b32457"/><text x="'+(x+5)+'" y="'+(y-4)+'">'+(linear?['前','後'][i]:i+1)+'</text>').join('')+
+        '<text x="4" y="14">'+(linear?'予測値':'B '+unit)+'</text><text x="245" y="217">'+(linear?'x':'A '+unit)+'</text></svg>';
+    }
+    const cells=(tag,row)=>row.map(v=>'<'+tag+'>'+esc(v)+'</'+tag+'>').join('');
+    const tableRows=model==='chance'?visible.map(([k,n,score,p])=>[k,n,score,chancePercent(p)]):visible;
+    const display='<div style="overflow:auto;max-height:22rem"><table class="sim-board"><thead style="position:sticky;top:0;background:white"><tr>'+cells('th',columns)+'</tr></thead><tbody>'+
+      tableRows.map((row,i)=>'<tr'+(stepped&&i===count-1?' style="background:#fff1ae"':'')+'>'+cells('td',row)+'</tr>').join('')+'</tbody></table></div>';
+    const result={flags:'10進の値',drawdown:'最大下落幅（L）',chance:'正の得点になる確率（%）',arrayWalk:'末尾の値',loopWalk:'最後に表示した番号',gridWalk:'発見数',filterWalk:'保存した個数',linearChange:'予測値の変化量',sharePlot:'最終期のB（'+(a[0]?'%':'人')+'）'};
+    find('[data-view]').innerHTML='<div class="study-pair"><div>'+visual+'</div>'+display+'</div>'+
+      (count===rows.length?'<p>'+result[model]+' <strong data-r>'+(model==='chance'?chancePercent(r.value):r.value)+'</strong></p><p>'+esc(r.detail)+'</p>':'<p>'+count+' / '+rows.length+'　次の行で何が変わる？</p>');
+    const pane=find('[data-view] table').parentElement;
+    if(stepped)pane.scrollTop=pane.scrollHeight;
+  }
+  draw();
 }

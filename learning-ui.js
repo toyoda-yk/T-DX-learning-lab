@@ -1,4 +1,14 @@
-import {esc} from './core.js?v=20261216145541516';
+import {esc} from './core.js?v=20261227034951756';
+
+// 挿入候補は命令の間に表示し、実行行だけに番号を振る。
+export function numberedProgram(source){
+  let line=0;
+  const lines=source.split('\n').map(text=>{
+    if(/^\s*【挿入位置[A-Z]】$/.test(text))return '     <mark>'+esc(text)+'</mark>';
+    return '('+String(++line).padStart(2,'0')+') '+esc(text);
+  });
+  return '<pre class="practice-code" style="padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere" aria-label="プログラム"><code>'+lines.join('\n')+'</code></pre>';
+}
 
 const studyTones={focus:'◎',ask:'?',check:'✓',paper:'▤'};
 export function studyPanel(title,tone,html,step){
