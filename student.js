@@ -1,9 +1,9 @@
-import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261227034951756';
-import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261227034951756';
-import {experiment} from './experiment.js?v=20261227034951756';
-import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261227034951756';
+import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261227045350662';
+import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261227045350662';
+import {experiment} from './experiment.js?v=20261227045350662';
+import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261227045350662';
 
-import {studyPanel,labStart,labFinish,hintSteps,numberedProgram} from './learning-ui.js?v=20261227034951756';
+import {studyPanel,labStart,labFinish,hintSteps,numberedProgram} from './learning-ui.js?v=20261227045350662';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},

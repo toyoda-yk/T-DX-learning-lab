@@ -1,8 +1,8 @@
-import {runExperiment,linearControls} from './experiment-models.js?v=20261227034951756';
-import {esc,safeUrl} from './core.js?v=20261227034951756';
-import {studyPanel,hintSteps,numberedProgram} from './learning-ui.js?v=20261227034951756';
-import {mountTrace} from './trace-lab.js?v=20261227034951756';
-import {rankingBench,changeBench,evaluationBench,streamingBench} from './exam-labs.js?v=20261227034951756';
+import {runExperiment,linearControls} from './experiment-models.js?v=20261227045350662';
+import {esc,safeUrl} from './core.js?v=20261227045350662';
+import {studyPanel,hintSteps,numberedProgram} from './learning-ui.js?v=20261227045350662';
+import {mountTrace} from './trace-lab.js?v=20261227045350662';
+import {rankingBench,changeBench,evaluationBench,streamingBench} from './exam-labs.js?v=20261227045350662';
 
 const workbenches={
   flags:[packBench,'消したい照明を予想してから、0と1を入れ替えよう。','右端から4灯ずつに分けよう。','同じ灯を2回押し、最初の記録と比較しよう。'],
