@@ -1,9 +1,9 @@
-import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261227045350662';
-import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261227045350662';
-import {experiment} from './experiment.js?v=20261227045350662';
-import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261227045350662';
+import {esc,makePrompt,stepBoard,safeUrl} from './core.js?v=20261231130840144';
+import {interactiveLab,selectableLabs} from './interactive-labs.js?v=20261231130840144';
+import {experiment} from './experiment.js?v=20261231130840144';
+import {lessonSlideFrameHtml} from './lesson-slides.js?v=20261231130840144';
 
-import {studyPanel,labStart,labFinish,hintSteps,numberedProgram} from './learning-ui.js?v=20261227045350662';
+import {studyPanel,labStart,labFinish,hintSteps,numberedProgram} from './learning-ui.js?v=20261231130840144';
 
 export const learningViews=[
   {id:'coach',label:'AI伴走型やり直し',feature:'first',art:'coach',description:'どこでつまずいたかを見つけ、ヒントを頼りに一歩ずつ考える。'},
@@ -62,12 +62,14 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
     const ready=questions.findIndex(q=>q[feature]);
     if(ready>=0)question.value=String(ready);
     if(target.get('group')===g?.label){
-      const index=questions.findIndex(x=>id==='coach'?x.coachId===target.get('unit'):id==='lab'&&x.label===target.get('question')&&x.lab.model===target.get('model'));
+      const index=questions.findIndex(x=>id==='lab'
+        ?x.label===target.get('question')&&x.lab.model===target.get('model')
+        :x.coachId===target.get('unit'));
       if(index>=0)question.value=String(index);
     }
-    render();
+    render(target.get('mode')==='4'?4:target.get('mode')==='all'?'all':undefined);
   }
-  function render(){
+  function render(initial){
     const g=groups[group.value], q=g&&activityQuestions(g,id,lesson.id)[question.value];
     if(!q){activity.innerHTML='<p>教材を準備中です。</p>';return;}
     activity.innerHTML=`<header class="study-heading"><p class="study-ref">${esc(g.label)} ${esc(q.label)}（${esc(q.symbols)}） ・ 問題冊子 ${esc(q.pages)}</p><h3>${esc(id==='lab'?(q.lab.title||q.goal):q.goal)}</h3></header><div id="body"></div>`;
@@ -75,7 +77,12 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
     if(id==='coach') coach(body,lesson,g,q);
     if(id==='lab'){
       if(q.lab?.type==='experiment'){
-        if(!interactiveLab(body,q.lab))experiment(body,q.lab);
+        const switchMode=mode=>{
+          const last=q.lab.model==='byteFlow'?3:4;
+          const index=activityQuestions(g,'lab',lesson.id).findIndex(item=>item.lab.model===q.lab.model&&item.lab.cases[0].values[0]===Math.min(last,mode));
+          if(index>=0){question.value=String(index);render(mode);}
+        };
+        if(!interactiveLab(body,q.lab,switchMode,initial))experiment(body,q.lab);
       }
       else if(q.lab?.type==='board') board(body);
       else if(q.lab?.type==='prediction') prediction(body,q.lab);
@@ -100,8 +107,25 @@ export function lessonView(app,lesson,view,onNavigate,target=new URLSearchParams
         }
         if(q.first&&q.coachId)link('coach','STEP1でこの単位を復習',{unit:q.coachId});
         const parent=q.parent||q;
-        if(e.labModel&&selectableLabs(parent,lesson.id).some(l=>l.model===e.labModel))link('lab','STEP2で動かして確かめる',{question:parent.label,model:e.labModel});
+        if(e.labModel==='byteFlow'&&e.level===3)link('lab','STEP2で規則の変更を試す',{question:'問3',model:e.labModel,mode:'4'});
+        else if(e.id==='t3-3-1-20-e3')link('lab','STEP2で重なりを含めて探す',{question:parent.label,model:e.labModel,mode:'all'});
+        else if(e.labModel&&selectableLabs(parent,lesson.id).some(l=>l.model===e.labModel))link('lab','STEP2で動かして確かめる',{question:parent.label,model:e.labModel});
       };
+      if(items.some(e=>['devices','byteFlow'].includes(e.labModel))){
+        const filters=document.createElement('div');
+        filters.innerHTML='<p>全部解く必要はありません。基本を確かめる、条件を変えて練習する、別の題材に挑む、の中から選ぼう。</p><div class="row">'+levels.slice(1).map((name,i)=>'<button type="button" data-level="'+(i+1)+'">'+name+'</button>').join('')+'</div>';
+        body.prepend(filters);
+        filters.onclick=event=>{
+          const level=Number(event.target.dataset.level);
+          if(!level)return;
+          chooser.innerHTML=items.map((e,i)=>e.level===level?'<option value="'+i+'">'+esc(levels[level]+' ｜ '+e.prompt)+'</option>':'').join('');
+          for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',String(Number(button.dataset.level)===level));
+          chooser.value=String(items.findIndex(e=>e.level===level));
+          display();
+        };
+      }
+      const requestedItem=items.findIndex(e=>e.id===target.get('exercise'));
+      if(requestedItem>=0)chooser.value=String(requestedItem);
       chooser.onchange=display;display();
     }
   }

@@ -15,7 +15,139 @@ const neighborList=(mask,x,y)=>Array.from({length:9},(_,i)=>[i%3-1,Math.floor(i/
     const inside=nx>=0&&nx<3&&ny>=0&&ny<3;
     return {dx,dy,nx,ny,inside,hole:inside&&Boolean(mask&(1<<(ny*3+nx)))};
   });
+// 添字は0始まり、返す位置は1始まり。比較の記録と位置の確定を分ける。
+export function scanFrames(text,key,limit='safe',all=false){
+  const a=Array.from(text),b=Array.from(key),frames=[],positions=[];
+  const last=a.length-b.length,end=limit==='wide'?a.length-1:last-(limit==='short'?1:0);
+  let comparisons=0;
+  function finish(result){return {frames,result,comparisons,last,end,positions};}
+  if(!b.length)return finish('語を入力');
+  for(let i=0;i<=end;i++){
+    for(let j=0;j<b.length;j++){
+      if(i+j>=a.length){
+        frames.push({i,j,line:3,note:'範囲外で停止'});
+        return finish('範囲外');
+      }
+      comparisons++;
+      const same=a[i+j]===b[j];
+      frames.push({i,j,line:3,note:same?'一致':'不一致'});
+      if(!same){
+        frames.push({i,j,line:4,note:'内側を抜ける'});
+        break;
+      }
+      if(j===b.length-1){
+        positions.push(i+1);
+        frames.push({i,j,line:5,position:i+1,note:all?'位置を記録':'全一致で終了'});
+        if(!all)return finish(i+1);
+        frames.push({i,j,line:6,note:i<end?'開始添字を1増やして続ける':'最後の候補まで確認'});
+      }
+    }
+  }
+  frames.push({line:7,note:'全候補が終了'});
+  return finish(positions.length?positions.join('・'):'一致なし');
+}
+export const scanSamples=[['ABACABA','CAB'],['KLMK','KN'],['RIVER','ER']];
+
+// 4月から9月まで。1日1ファイル。月ごと・保存の種類ごとに別の媒体へ追記。
+const archiveMonths=[30,31,30,31,31,30];
+export const archiveSpan=archiveMonths.reduce((n,d)=>n+d,0);
+export function archiveDays(initial,delta,mode,count){
+  const days=[];
+  for(const [m,length] of archiveMonths.entries()){
+    const start=days.length;
+    for(let d=1;d<=length&&days.length<count;d++){
+      const i=days.length,month=m+4,base=mode===0?i:start;
+      const kind=i===base?'全体':mode===1?'差分':'増分';
+      days.push({month,day:d,date:month+'/'+d,base,kind,medium:month+'月・'+kind,
+        size:i===base?initial+i*delta:mode===1?(i-base)*delta:delta});
+    }
+  }
+  return days;
+}
+export function archiveNeed(days,i,mode){
+  const base=days[i].base;
+  return base===i?[i]:mode===1?[base,i]:Array.from({length:i-base+1},(_,k)=>base+k);
+}
+export function archiveQuarter(days,end){
+  const {month,day}=days[end];
+  if(month<7)return -1;
+  const d=Math.min(day,archiveMonths[month-7]);
+  return days.findIndex(item=>item.month===month-3&&item.day===d);
+}
+export function archivePlan(days,from,to,mode,removed=new Set()){
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>=days.length)throw Error('復元期間を確認してください。');
+  const media=new Map(),files=new Set(),blocked=[],required=new Set();
+  for(let i=0;i<=to;i++){
+    const d=days[i];
+    if(!media.has(d.medium))media.set(d.medium,{id:d.medium,month:d.month,kind:d.kind,files:[],needed:[]});
+    media.get(d.medium).files.push(i);
+    if(i<from)continue;
+    const need=archiveNeed(days,i,mode);
+    if(need.some(k=>removed.has(days[k].medium)))blocked.push(i);
+    for(const k of need)files.add(k);
+  }
+  for(const k of files){
+    const id=days[k].medium;
+    required.add(id);
+    media.get(id).needed.push(k);
+  }
+  return {media:[...media.values()],files,required,blocked};
+}
+export function deviceCounts(n,r){
+  // 端末ID・端末名・室ID・室名・内線。R1から順番に割り当てる。
+  return [5*n,3*n+3*r,Math.ceil(n/r)];
+}
+export function byteSteps(start,size,count,loss,delay,timeout){
+  const rows=[['A → B','SYN','接続要求'],['B → A','SYN + ACK','要求と確認'],['A → B','ACK','確認']];
+  for(let i=0;i<count;i++){
+    const first=start+i*size,next=first+size,range=first+'〜'+(next-1);
+    const lost=i===0?loss:'none';
+    rows.push(['A → B',range,size+' B 送信']);
+    if(lost!=='data')rows.push(['B 受信',range,'次は '+next],['B → A','ACK '+next,lost==='ack'?'途中で消失':'応答を送信']);
+    else rows.push(['途中で消失',range,'B に未着']);
+    if(lost!=='none'||delay>timeout){
+      rows.push(['A 待機',timeout+' 秒','期限到達'],['A → B',range,'同じ範囲を再送']);
+      if(lost!=='none')rows.push(['B 受信',range,lost==='data'?'初回受信':'重複を除外'],['B → A','ACK '+next,'再応答']);
+      else rows.push(['A 受信','ACK '+next,delay+' 秒で元の応答が到着']);
+    }
+    if(lost!=='none'||delay<=timeout)rows.push(['A 受信','ACK '+next,'確認済み']);
+  }
+  return rows;
+}
 const models={
+  wordScan:{
+    valid:a=>length(a,2,0,3)&&a[0]>0&&a[1]<3,
+    run([,k]){
+      const [text,word]=scanSamples[k],s=scanFrames(text,word);
+      return {value:s.comparisons,before:pair(['本文',text],['語',word]),after:pair(['結果',s.result]),detail:'比較した文字の組数を数えます。'};
+    }
+  },
+  devices:{
+    valid:a=>length(a,3,1,12)&&a[0]<=4&&a[2]<=a[1]&&a[2]<=4,
+    run([,n,r]){
+      const [one,two]=deviceCounts(n,r);
+      return {value:two,before:pair(['端末',n],['室',r]),after:pair(['一表',one],['分離後',two]),detail:'端末と室にそれぞれ3列を使います。'};
+    }
+  },
+  byteFlow:{
+    valid:a=>length(a,3,1,999)&&a[0]<=4,
+    run([,start,n]){
+      return {value:start+n,before:pair(['開始',start],['長さ',n]),after:pair(['末尾',start+n-1],['次',start+n]),detail:'次に欲しい番号を知らせます。'};
+    }
+  },
+  segments:{
+    valid:a=>length(a,1,0,65535),
+    run([n]){
+      return {value:n,before:pair(['2進',n.toString(2).padStart(16,'0')]),after:pair(['16進',n.toString(16).padStart(4,'0').toUpperCase()]),detail:'4ビットずつ区切ります。'};
+    }
+  },
+  snapshots:{
+    valid:a=>length(a,3,0,50)&&a[0]>0&&a[1]<=9&&a[2]<=2,
+    run([initial,delta,mode]){
+      const days=archiveDays(initial,delta,mode,4);
+      return {value:days.reduce((s,d)=>s+d.size,0),before:pair(['初日',initial],['日々の追加',delta]),after:table(['日付','GB'],days.map(d=>[d.date,d.size])),detail:'最初の4日間の保存量を合計します。'};
+    }
+  },
   flags:{
     valid:a=>length(a,1,0,255),
     run([n]){

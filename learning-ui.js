@@ -1,4 +1,4 @@
-import {esc} from './core.js?v=20261227045350662';
+import {esc} from './core.js?v=20261231130840144';
 
 // 挿入候補は命令の間に表示し、実行行だけに番号を振る。
 export function numberedProgram(source){

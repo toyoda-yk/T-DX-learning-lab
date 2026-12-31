@@ -1,7 +1,7 @@
-import {esc} from './core.js?v=20261227045350662';
-import {runExperiment} from './experiment-models.js?v=20261227045350662';
+import {esc} from './core.js?v=20261231130840144';
+import {runExperiment} from './experiment-models.js?v=20261231130840144';
 
-import {labStart,labFinish,hintSteps} from './learning-ui.js?v=20261227045350662';
+import {labStart,labFinish,hintSteps} from './learning-ui.js?v=20261231130840144';
 
 function conditionDiagram(model,values){
   if(model==='pixels'){
