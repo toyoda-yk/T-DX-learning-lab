@@ -1,6 +1,6 @@
-import {esc} from './core.js?v=20261231130840144';
-import {studyPanel,hintSteps} from './learning-ui.js?v=20261231130840144';
-import {deviceCounts,byteSteps} from './experiment-models.js?v=20261231130840144';
+import {esc} from './core.js?v=20261231142319888';
+import {studyPanel,hintSteps} from './learning-ui.js?v=20261231142319888';
+import {deviceCounts,byteSteps} from './experiment-models.js?v=20261231142319888';
 
 // 模擬試験の解説Webアプリ（操作画面）。独自の条件・コードを使い、問題冊子の図や公式解説は載せない。
 // 学習LABのプレビューは全モジュールを連結するため、最上位の名前は他のモジュールと重ならない接頭辞を付ける。

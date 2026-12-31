@@ -1,8 +1,8 @@
-import {runExperiment,linearControls,scanFrames,scanSamples,archiveDays,archiveSpan,archiveQuarter,archivePlan} from './experiment-models.js?v=20261231130840144';
-import {esc,safeUrl} from './core.js?v=20261231130840144';
-import {studyPanel,hintSteps,numberedProgram} from './learning-ui.js?v=20261231130840144';
-import {mountTrace} from './trace-lab.js?v=20261231130840144';
-import {rankingBench,changeBench,evaluationBench,streamingBench,dbBench,flowBench} from './exam-labs.js?v=20261231130840144';
+import {runExperiment,linearControls,scanFrames,scanSamples,archiveDays,archiveSpan,archiveQuarter,archivePlan} from './experiment-models.js?v=20261231142319888';
+import {esc,safeUrl} from './core.js?v=20261231142319888';
+import {studyPanel,hintSteps,numberedProgram} from './learning-ui.js?v=20261231142319888';
+import {mountTrace} from './trace-lab.js?v=20261231142319888';
+import {rankingBench,changeBench,evaluationBench,streamingBench,dbBench,flowBench} from './exam-labs.js?v=20261231142319888';
 
 const workbenches={
   snapshots:[mockBench],
